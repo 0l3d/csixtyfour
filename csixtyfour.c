@@ -107,281 +107,6 @@ uint8_t			yregister;
 uint8_t sp = 0xFD;
 // REGISTERS
 
-// FULL OF INSTRUCTION TABLE
-enum OpcodeTable
-{
-	// ADDRESSING IMPLIED
-	OPCODE_BRK = 0x00,		// 1 bytes, 7 cycles 
-	OPCODE_NOP = 0xEA,		// 1 bytes, 2 cycles 
-	OPCODE_BPL = 0x10,		// 2 bytes, 2 cycles 
-	OPCODE_JSR = 0x20,		// 3 bytes, 6 cycles
-	OPCODE_BMI = 0x30,		// 2 bytes, 2 cycles 
-	OPCODE_RTI = 0x40,		// 1 bytes, 6 cycles 
-	OPCODE_BVC = 0x50,		// 2 bytes, 2 cycles
-	OPCODE_RTS = 0x60,		// 1 bytes, 6 cycles 
-	OPCODE_BVS = 0x70,		// 2 bytes, 2 cycles 
-	OPCODE_BCC = 0x90,		// 2 bytes, 2 cycles 
-	OPCODE_CLC = 0x18,		// 1 bytes, 2 cycles
-	OPCODE_PLP = 0x28,		// 1 bytes, 4 cycles
-	OPCODE_SEC = 0x38,		// 1 bytes, 2 cycles
-	OPCODE_PHA = 0x48,		// 1 bytes, 3 cycles
-	OPCODE_CLI = 0x58,		// 1 bytes, 2 cycles 
-	OPCODE_PLA = 0x68,		// 1 bytes, 4 cycles
-	OPCODE_SEI = 0x78,		// 1 bytes, 2 cycles 
-	OPCODE_DEY = 0x88,		// 1 bytes, 2 cycles 
-	OPCODE_TYA = 0x98,		// 1 bytes, 2 cycles
-	OPCODE_TXA = 0x8A,		// 1 bytes, 2 cycles
-	OPCODE_TAY = 0xA8,		// 1 bytes, 2 cycles
-	OPCODE_TAX = 0xAA,		// 1 bytes, 2 cycles
-	OPCODE_TSX = 0xBA,		// 1 bytes, 2 cycles 
-	OPCODE_DEX = 0xCA,		// 1 bytes, 2 cycles
-	OPCODE_ARR = 0x6B,		// 2 bytes, 2 cycles
-	OPCODE_CLV = 0xB8,		// 1 bytes, 2 cycles
-	OPCODE_INY = 0xC8,		// 1 bytes, 2 cycles
-	OPCODE_CLD = 0xD8,		// 1 bytes, 2 cycles 
-	OPCODE_INX = 0xE8,		// 1 bytes, 2 cycles 
-	OPCODE_SED = 0xF8,		// 1 bytes, 2 cycles 
-	OPCODE_BEQ = 0xF0,		// 2 bytes, 2 cycles
-	OPCODE_PHP = 0x08,		// 1 bytes, 3 cycles
-	OPCODE_SBX = 0xCB,		// 2 bytes, 2 cycles
-	OPCODE_TXS = 0x9A,		// 1 bytes, 2 cycles
-	// ADDRESSING IMPLIED
-
-	// JMP
-	OPCODE_JMP_ABS = 0x4C,	// 3 bytes, 3 cycles
-	OPCODE_JMP_IND = 0x6C,	// 3 bytes, 5 cycles
-	// JMP
-
-	//LDY 
-	OPCODE_LDY_IMM = 0xA0,	// 2 bytes, 2 cycles 
-	OPCODE_LDY_ABS = 0xAC,	// 3 bytes, 4 cycles
-	OPCODE_LDY_ABSX = 0xBC,	// 3 bytes, 4 cycles 
-	OPCODE_LDY_ZP = 0xA4,	// 2 bytes, 3 cycles 
-	OPCODE_LDY_ZPX = 0xB4,	// 2 bytes, 4 cycles 
-	//LDY
-	OPCODE_BCS = 0xB0,		// 2 bytes, 2 cycles 
-	//CPY
-	OPCODE_CPY_IMM = 0xC0,	// 2 bytes, 2 cycles 
-	OPCODE_CPY_ABS = 0xCC,	// 3 bytes, 4 cycles 
-	OPCODE_CPY_ZP = 0xC4,	// 2 bytes, 3 cycles
-	//CPY
-	OPCODE_BNE = 0xD0,		// 2 bytes, 2 cycles 
-	//CPX
-	OPCODE_CPX_IMM = 0xE0,	// 2 bytes, 2 cycles 
-	OPCODE_CPX_ABS = 0xEC,	// 3 bytes, 4 cycles 
-	OPCODE_CPX_ZP = 0xE4,	// 2 bytes, 3 cycles
-	//CPX
-
-	// INC 
-	OPCODE_INC_ABS = 0xEE,	// 3 bytes, 6 cycles 
-	OPCODE_INC_ABSX = 0xFE,	// 3 bytes, 7 cycles 
-	OPCODE_INC_ZP = 0xE6,	// 2 bytes, 5 cycles
-	OPCODE_INC_ZPX = 0xF6,	// 2 bytes, 6 cycles 
-	// INC
-
-	// STY
-	OPCODE_STY_ABS = 0x8C,	// 3 bytes, 4 cycles 
-	OPCODE_STY_ZP = 0x84,	// 2 bytes, 3 cycles
-	OPCODE_STY_ZPX = 0x94,	// 2 bytes, 4 cycles 
-	// STY
-
-	// DEC 
-	OPCODE_DEC_ABS = 0xCE,	// 3 bytes, 6 cycles 
-	OPCODE_DEC_ABSX = 0xDE,	// 3 bytes, 7 cycles 
-	OPCODE_DEC_ZP = 0xC6,	// 2 bytes, 5 cycles
-	OPCODE_DEC_ZPX = 0xD6,	// 2 bytes, 6 cycles 
-	// DEC
-
-	// STX
-	OPCODE_STX_ABS = 0x8E,	// 3 bytes, 4 cycles 
-	OPCODE_STX_ZP = 0x86,	// 2 bytes, 3 cycles 
-	OPCODE_STX_ZPY = 0x96,	// 2 bytes, 4 cycles
-	// STX
-
-	// SAX
-	OPCODE_SAX_ABS = 0x8F,	// 3 bytes, 4 cycles
-	OPCODE_SAX_ZP = 0x87,	// 2 bytes, 3 cycles 
-	OPCODE_SAX_ZPY = 0x97,	// 2 bytes, 4 cycles
-	OPCODE_SAX_INX = 0x83,	// 2 bytes, 6 cycles
-	// SAX
-
-	// LDX
-	OPCODE_LDX_IMM = 0xA2,	// 2 bytes, 2 cycles 
-	OPCODE_LDX_ABS = 0xAE,	// 3 bytes, 4 cycles 
-	OPCODE_LDX_ABSY = 0xBE,	// 3 bytes, 4 cycles
-	OPCODE_LDX_ZP = 0xA6,	// 2 bytes, 3 cycles 
-	OPCODE_LDX_ZPY = 0xB6,	// 2 bytes, 4 cycles 
-	// LDX
-
-	// GROUP OF BIG INSTRUCTIONS
-
-	// ORA
-	OPCODE_ORA_IMM = 0x09,	// 2 bytes, 2 cycles 
-	OPCODE_ORA_ABS = 0x0D,	// 3 bytes, 4 cycles 
-	OPCODE_ORA_ABSX = 0x1D,	// 3 bytes, 4 cycles
-	OPCODE_ORA_ABSY = 0x19,	// 3 bytes, 4 cycles
-	OPCODE_ORA_ZP = 0x05,	// 2 bytes, 3 cycles 
-	OPCODE_ORA_ZPX = 0x15,	// 2 bytes, 4 cycles 
-	OPCODE_ORA_INX = 0x01,	// 2 bytes, 6 cycles 
-	OPCODE_ORA_IXY = 0x11,	// 2 bytes, 5 cycles 
-
-	// AND 
-	OPCODE_AND_IMM = 0x29,	// 2 bytes, 2 cycles 
-	OPCODE_AND_ABS = 0x2D,	// 3 bytes, 4 cycles 
-	OPCODE_AND_ABSX = 0x3D,	// 3 bytes, 4 cycles
-	OPCODE_AND_ABSY = 0x39,	// 3 bytes, 4 cycles
-	OPCODE_AND_ZP = 0x25,	// 2 bytes, 3 cycles 
-	OPCODE_AND_ZPX = 0x35,	// 2 bytes, 4 cycles 
-	OPCODE_AND_INX = 0x21,	// 2 bytes, 6 cycles 
-	OPCODE_AND_IXY = 0x31,	// 2 bytes, 5 cycles 
-
-	// ADC 
-	OPCODE_ADC_IMM = 0x69,	// 2 bytes, 2 cycles 
-	OPCODE_ADC_ABS = 0x6D,	// 3 bytes, 4 cycles 
-	OPCODE_ADC_ABSX = 0x7D,	// 3 bytes, 4 cycles
-	OPCODE_ADC_ABSY = 0x79,	// 3 bytes, 4 cycles
-	OPCODE_ADC_ZP = 0x65,	// 2 bytes, 3 cycles 
-	OPCODE_ADC_ZPX = 0x75,	// 2 bytes, 4 cycles 
-	OPCODE_ADC_INX = 0x61,	// 2 bytes, 6 cycles 
-	OPCODE_ADC_IXY = 0x71,	// 2 bytes, 5 cycles 
-
-	//ASL
-	OPCODE_ASL_ACC = 0x0A,	// 1 bytes, 2 cycles 
-	OPCODE_ASL_ABS = 0x0E,	// 3 bytes, 6 cycles 
-	OPCODE_ASL_ABSX = 0x1E,	// 3 bytes, 7 cycles
-	OPCODE_ASL_ZP = 0x06,	// 2 bytes, 5 cycles 
-	OPCODE_ASL_ZPX = 0x16,	// 2 bytes, 6 cycles 
-
-	//LSR
-	OPCODE_LSR_ACC = 0x4A,	// 1 bytes, 2 cycles 
-	OPCODE_LSR_ABS = 0x4E,	// 3 bytes, 6 cycles 
-	OPCODE_LSR_ABSX = 0x5E,	// 3 bytes, 7 cycles
-	OPCODE_LSR_ZP = 0x46,	// 2 bytes, 5 cycles 
-	OPCODE_LSR_ZPX = 0x56,	// 2 bytes, 6 cycles 
-
-	//ROL
-	OPCODE_ROL_ACC = 0x2A,	// 1 bytes, 2 cycles 
-	OPCODE_ROL_ABS = 0x2E,	// 3 bytes, 6 cycles 
-	OPCODE_ROL_ABSX = 0x3E,	// 3 bytes, 7 cycles
-	OPCODE_ROL_ZP = 0x26,	// 2 bytes, 5 cycles 
-	OPCODE_ROL_ZPX = 0x36,	// 2 bytes, 6 cycles 
-
-	//ROR
-	OPCODE_ROR_ACC = 0x6A,	// 1 bytes, 2 cycles 
-	OPCODE_ROR_ABS = 0x6E,	// 3 bytes, 6 cycles 
-	OPCODE_ROR_ABSX = 0x7E,	// 3 bytes, 7 cycles
-	OPCODE_ROR_ZP = 0x66,	// 2 bytes, 5 cycles 
-	OPCODE_ROR_ZPX = 0x76,	// 2 bytes, 6 cycles 
-
-	// EOR
-	OPCODE_EOR_IMM = 0x49,	// 2 bytes, 2 cycles 
-	OPCODE_EOR_ABS = 0x4D,	// 3 bytes, 4 cycles 
-	OPCODE_EOR_ABSX = 0x5D,	// 3 bytes, 4 cycles
-	OPCODE_EOR_ABSY = 0x59,	// 3 bytes, 4 cycles
-	OPCODE_EOR_ZP = 0x45,	// 2 bytes, 3 cycles 
-	OPCODE_EOR_ZPX = 0x55,	// 2 bytes, 4 cycles 
-	OPCODE_EOR_INX = 0x41,	// 2 bytes, 6 cycles 
-	OPCODE_EOR_IXY = 0x51,	// 2 bytes, 5 cycles 
-
-	// LDA
-	OPCODE_LDA_IMM = 0xA9,	// 2 bytes, 2 cycles 
-	OPCODE_LDA_ABS = 0xAD,	// 3 bytes, 4 cycles 
-	OPCODE_LDA_ABSX = 0xBD,	// 3 bytes, 4 cycles
-	OPCODE_LDA_ABSY = 0xB9,	// 3 bytes, 4 cycles
-	OPCODE_LDA_ZP = 0xA5,	// 2 bytes, 3 cycles 
-	OPCODE_LDA_ZPX = 0xB5,	// 2 bytes, 4 cycles 
-	OPCODE_LDA_INX = 0xA1,	// 2 bytes, 6 cycles 
-	OPCODE_LDA_IXY = 0xB1,	// 2 bytes, 5 cycles 
-
-	// STA
-	OPCODE_STA_ABS = 0x8D,	// 3 bytes, 4 cycles 
-	OPCODE_STA_ABSX = 0x9D,	// 3 bytes, 5 cycles
-	OPCODE_STA_ABSY = 0x99,	// 3 bytes, 5 cycles
-	OPCODE_STA_ZP = 0x85,	// 2 bytes, 3 cycles 
-	OPCODE_STA_ZPX = 0x95,	// 2 bytes, 4 cycles 
-	OPCODE_STA_INX = 0x81,	// 2 bytes, 6 cycles 
-	OPCODE_STA_IXY = 0x91,	// 2 bytes, 6 cycles 
-
-	// CMP
-	OPCODE_CMP_IMM = 0xC9,	// 2 bytes, 2 cycles 
-	OPCODE_CMP_ABS = 0xCD,	// 3 bytes, 4 cycles 
-	OPCODE_CMP_ABSX = 0xDD,	// 3 bytes, 4 cycles
-	OPCODE_CMP_ABSY = 0xD9,	// 3 bytes, 4 cycles
-	OPCODE_CMP_ZP = 0xC5,	// 2 bytes, 3 cycles 
-	OPCODE_CMP_ZPX = 0xD5,	// 2 bytes, 4 cycles 
-	OPCODE_CMP_INX = 0xC1,	// 2 bytes, 6 cycles 
-	OPCODE_CMP_IXY = 0xD1,	// 2 bytes, 5 cycles 
-
-	// SBC
-	OPCODE_SBC_IMM = 0xE9,	// 2 bytes, 2 cycles 
-	OPCODE_SBC_IMMt = 0xEB,	// 2 bytes, 2 cycles 
-	OPCODE_SBC_ABS = 0xED,	// 3 bytes, 4 cycles 
-	OPCODE_SBC_ABSX = 0xFD,	// 3 bytes, 4 cycles
-	OPCODE_SBC_ABSY = 0xF9,	// 3 bytes, 4 cycles
-	OPCODE_SBC_ZP = 0xE5,	// 2 bytes, 3 cycles 
-	OPCODE_SBC_ZPX = 0xF5,	// 2 bytes, 4 cycles 
-	OPCODE_SBC_INX = 0xE1,	// 2 bytes, 6 cycles 
-	OPCODE_SBC_IXY = 0xF1,	// 2 bytes, 5 cycles 
-
-	// RRA
-	OPCODE_RRA_ABS = 0x6F,	// 3 bytes, 6 cycles 
-	OPCODE_RRA_ABSX = 0x7F,	// 3 bytes, 7 cycles
-	OPCODE_RRA_ABSY = 0x7B,	// 3 bytes, 7 cycles
-	OPCODE_RRA_ZP = 0x67,	// 2 bytes, 5 cycles 
-	OPCODE_RRA_ZPX = 0x77,	// 2 bytes, 6 cycles 
-	OPCODE_RRA_INX = 0x63,	// 2 bytes, 8 cycles 
-	OPCODE_RRA_IXY = 0x73,	// 2 bytes, 8 cycles 
-
-	// ISC
-	OPCODE_ISC_ABS = 0xEF,	// 3 bytes, 6 cycles 
-	OPCODE_ISC_ABSX = 0xFF,	// 3 bytes, 7 cycles
-	OPCODE_ISC_ABSY = 0xFB,	// 3 bytes, 7 cycles
-	OPCODE_ISC_ZP = 0xE7,	// 2 bytes, 5 cycles 
-	OPCODE_ISC_ZPX = 0xF7,	// 2 bytes, 6 cycles 
-	OPCODE_ISC_INX = 0xE3,	// 2 bytes, 8 cycles 
-	OPCODE_ISC_IXY = 0xF3,	// 2 bytes, 8 cycles 
-
-	// DCP
-	OPCODE_DCP_ABS = 0xCF,	// 3 bytes, 6 cycles 
-	OPCODE_DCP_ABSX = 0xDF,	// 3 bytes, 7 cycles
-	OPCODE_DCP_ABSY = 0xDB,	// 3 bytes, 7 cycles
-	OPCODE_DCP_ZP = 0xC7,	// 2 bytes, 5 cycles 
-	OPCODE_DCP_ZPX = 0xD7,	// 2 bytes, 6 cycles 
-	OPCODE_DCP_INX = 0xC3,	// 2 bytes, 8 cycles 
-	OPCODE_DCP_IXY = 0xD3,	// 2 bytes, 8 cycles 
-
-	// LAX
-	OPCODE_LAX_IMM = 0xAB,	// 2 bytes, 2 cycles 
-	OPCODE_LAX_ABS = 0xAF,	// 3 bytes, 4 cycles 
-	OPCODE_LAX_ABSY = 0xBF,	// 3 bytes, 4 cycles
-	OPCODE_LAX_ZP = 0xA7,	// 2 bytes, 3 cycles 
-	OPCODE_LAX_ZPY = 0xB7,	// 2 bytes, 4 cycles 
-	OPCODE_LAX_INX = 0xA3,	// 2 bytes, 6 cycles 
-	OPCODE_LAX_IXY = 0xB3,	// 2 bytes, 5 cycles 
-
-	// GROUP OF BIG INSTRUCTIONS
-};
-
-// INSTRUCTION
-struct instruction
-{
-	enum OpcodeTable opcode;
-	uint8_t         bytes;
-	uint8_t         cycles;
-	int8_t         relative;
-	uint8_t         imm;
-	uint8_t         acc;
-	uint16_t        abs;
-	uint16_t        absx;
-	uint16_t        absy;
-	uint8_t         zp;
-	uint8_t         zpx;
-	uint8_t         zpy;
-	uint8_t         inx;
-	uint8_t         ixy;
-	uint16_t         ind;
-};
-
 
 // CARRY OPERATIONS
 void set_carry() {
@@ -539,636 +264,473 @@ void do_sbc(uint8_t operand) {
 
 // ADDRESS OPERATIONS
 
-// INSTRUCTION
-struct instruction
-decode_6510_opcode(uint8_t *bytes, int program_counter)
+
+// ADDRESSING MODES
+enum AddrMode
 {
-	struct instruction ret_val = { 0 };
-	switch (bytes[program_counter]) {
-	case OPCODE_NOP:
-		ret_val.opcode = OPCODE_NOP;
-		ret_val.bytes = 1;
-		ret_val.cycles = 2;
-		break;
-	case OPCODE_CLC:
-		ret_val.opcode = OPCODE_CLC;
-		ret_val.bytes = 1;
-		ret_val.cycles = 2;
-		break;
-	case OPCODE_SEC:
-		ret_val.opcode = OPCODE_SEC;
-		ret_val.bytes = 1;
-		ret_val.cycles = 2;
-		break;
+	MODE_IMP,	// NO OP 
+	MODE_ACC,	// ACCUMULATOR ITSELF
+	MODE_IMM,	// OPERAND ITSELF
+	MODE_ZP,	// $12
+	MODE_ZPX,	// $12,X
+	MODE_ZPY,	// $12,Y
+	MODE_ABS,	// $1234
+	MODE_ABSX,	// $1234,X
+	MODE_ABSY,	// $1234,Y
+	MODE_INX,	// ($12,X)
+	MODE_IXY,	// ($12),Y
+	MODE_IND,	// ONLY JUMP
+	MODE_REL,	// relative
+	MODE_COUNT
+};
+
+static const uint8_t mode_bytes[MODE_COUNT] = {
+	[MODE_IMP]  = 1,
+	[MODE_ACC]  = 1,
+	[MODE_IMM]  = 2,
+	[MODE_ZP]   = 2,
+	[MODE_ZPX]  = 2,
+	[MODE_ZPY]  = 2,
+	[MODE_ABS]  = 3,
+	[MODE_ABSX] = 3,
+	[MODE_ABSY] = 3,
+	[MODE_INX]  = 2,
+	[MODE_IXY]  = 2,
+	[MODE_IND]  = 3,
+	[MODE_REL]  = 2,
+};
+
+enum Operation
+{
+	OP_ILLEGAL = 0,
+
+	// IMPLIED / FLAG / TRANSFER / STACK
+	OP_NOP, OP_CLC, OP_SEC, OP_CLI, OP_SEI, OP_CLD, OP_SED, OP_CLV,
+	OP_TAX, OP_TAY, OP_TXA, OP_TYA, OP_TSX, OP_TXS,
+	OP_INX, OP_INY, OP_DEX, OP_DEY,
+	OP_PHA, OP_PLA, OP_PHP, OP_PLP,
+
+	// CONTROL FLOW
+	OP_BRK, OP_RTI, OP_RTS, OP_JSR, OP_JMP,
+	OP_BPL, OP_BMI, OP_BCC, OP_BCS, OP_BNE, OP_BEQ, OP_BVC, OP_BVS,
+
+	// LOAD / STORE
+	OP_LDA, OP_LDX, OP_LDY,
+	OP_STA, OP_STX, OP_STY,
+
+	// ARITHMETIC / LOGIC
+	OP_ADC, OP_SBC,
+	OP_AND, OP_ORA, OP_EOR,
+	OP_CMP, OP_CPX, OP_CPY,
+
+	// INC / DEC / SHIFT
+	OP_INC, OP_DEC,
+	OP_ASL, OP_LSR, OP_ROL, OP_ROR,
+
+	// UNDOCUMENTED
+	OP_LAX, OP_SAX, OP_DCP, OP_ISC, OP_RRA, OP_ARR, OP_SBX,
+};
+
+struct opcode_entry
+{
+	uint8_t op;
+	uint8_t mode;
+	uint8_t cycles;
+};
+
+#define OP(code, name, mode, cyc) [code] = { OP_##name, MODE_##mode, cyc }
+
+static const struct opcode_entry opcode_table[256] = {
+	// IMPLIED
+	OP(0x00, BRK, IMP, 7),
+	OP(0xEA, NOP, IMP, 2),
+	OP(0x18, CLC, IMP, 2),
+	OP(0x38, SEC, IMP, 2),
+	OP(0x58, CLI, IMP, 2),
+	OP(0x78, SEI, IMP, 2),
+	OP(0xB8, CLV, IMP, 2),
+	OP(0xD8, CLD, IMP, 2),
+	OP(0xF8, SED, IMP, 2),
+
+	// TRANSFER
+	OP(0xAA, TAX, IMP, 2),
+	OP(0xA8, TAY, IMP, 2),
+	OP(0x8A, TXA, IMP, 2),
+	OP(0x98, TYA, IMP, 2),
+	OP(0xBA, TSX, IMP, 2),
+	OP(0x9A, TXS, IMP, 2),
+
+	// INX / INY / DEX / DEY
+	OP(0xE8, INX, IMP, 2),
+	OP(0xC8, INY, IMP, 2),
+	OP(0xCA, DEX, IMP, 2),
+	OP(0x88, DEY, IMP, 2),
+
+	// STACK
+	OP(0x48, PHA, IMP, 3),
+	OP(0x68, PLA, IMP, 4),
+	OP(0x08, PHP, IMP, 3),
+	OP(0x28, PLP, IMP, 4),
+
+	// RETURN / SUBROUTINE
+	OP(0x40, RTI, IMP, 6),
+	OP(0x60, RTS, IMP, 6),
+	OP(0x20, JSR, ABS, 6),
+	
+	// BRANCH
+	OP(0x10, BPL, REL, 2),
+	OP(0x30, BMI, REL, 2),
+	OP(0x90, BCC, REL, 2),
+	OP(0xB0, BCS, REL, 2),
+	OP(0xD0, BNE, REL, 2),
+	OP(0xF0, BEQ, REL, 2),
+	OP(0x50, BVC, REL, 2),
+	OP(0x70, BVS, REL, 2),
+
+	// JMP
+	OP(0x4C, JMP, ABS, 3),
+	OP(0x6C, JMP, IND, 5),
+
 	// LDA
-	case OPCODE_LDA_IMM:
-		ret_val.opcode = OPCODE_LDA_IMM;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.imm = bytes[program_counter + 1];
-		break;
-	case OPCODE_LDA_ZP:
-		ret_val.opcode = OPCODE_LDA_ZP;
-		ret_val.bytes = 2;
-		ret_val.cycles = 3;
-		ret_val.zp = bytes[program_counter + 1];
-		break;
-	case OPCODE_LDA_ZPX:
-		ret_val.opcode = OPCODE_LDA_ZPX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 4;
-		ret_val.zpx = bytes[program_counter + 1];
-		break;
-	case OPCODE_LDA_ABS:
-		ret_val.opcode = OPCODE_LDA_ABS;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.abs = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_LDA_ABSX:
-		ret_val.opcode = OPCODE_LDA_ABSX;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absx = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_LDA_ABSY:
-		ret_val.opcode = OPCODE_LDA_ABSY;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absy = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_LDA_INX:
-		ret_val.opcode = OPCODE_LDA_INX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 6;
-		ret_val.inx = bytes[program_counter + 1];
-		break;
-	case OPCODE_LDA_IXY:
-		ret_val.opcode = OPCODE_LDA_IXY;
-		ret_val.bytes = 2;
-		ret_val.cycles = 5;
-		ret_val.ixy = bytes[program_counter + 1];
-		break;
+	OP(0xA9, LDA, IMM,  2),
+	OP(0xA5, LDA, ZP,   3),
+	OP(0xB5, LDA, ZPX,  4),
+	OP(0xAD, LDA, ABS,  4),
+	OP(0xBD, LDA, ABSX, 4),
+	OP(0xB9, LDA, ABSY, 4),
+	OP(0xA1, LDA, INX,  6),
+	OP(0xB1, LDA, IXY,  5),
+
+	// LDX
+	OP(0xA2, LDX, IMM,  2),
+	OP(0xA6, LDX, ZP,   3),
+	OP(0xB6, LDX, ZPY,  4),
+	OP(0xAE, LDX, ABS,  4),
+	OP(0xBE, LDX, ABSY, 4),
+
+	// LDY
+	OP(0xA0, LDY, IMM,  2),
+	OP(0xA4, LDY, ZP,   3),
+	OP(0xB4, LDY, ZPX,  4),
+	OP(0xAC, LDY, ABS,  4),
+	OP(0xBC, LDY, ABSX, 4),
 
 	// STA
-	case OPCODE_STA_ZP:
-		ret_val.opcode = OPCODE_STA_ZP;
-		ret_val.bytes = 2;
-		ret_val.cycles = 3;
-		ret_val.zp = bytes[program_counter + 1];
-		break;
-	case OPCODE_STA_ZPX:
-		ret_val.opcode = OPCODE_STA_ZPX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 4;
-		ret_val.zpx = bytes[program_counter + 1];
-		break;
-	case OPCODE_STA_ABS:
-		ret_val.opcode = OPCODE_STA_ABS;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.abs = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_STA_ABSX:
-		ret_val.opcode = OPCODE_STA_ABSX;
-		ret_val.bytes = 3;
-		ret_val.cycles = 5;
-		ret_val.absx = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_STA_ABSY:
-		ret_val.opcode = OPCODE_STA_ABSY;
-		ret_val.bytes = 3;
-		ret_val.cycles = 5;
-		ret_val.absy = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_STA_INX:
-		ret_val.opcode = OPCODE_STA_INX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 6;
-		ret_val.inx = bytes[program_counter + 1];
-		break;
-	case OPCODE_STA_IXY:
-		ret_val.opcode = OPCODE_STA_IXY;
-		ret_val.bytes = 2;
-		ret_val.cycles = 6;
-		ret_val.ixy = bytes[program_counter + 1];
-		break;
+	OP(0x85, STA, ZP,   3),
+	OP(0x95, STA, ZPX,  4),
+	OP(0x8D, STA, ABS,  4),
+	OP(0x9D, STA, ABSX, 5),
+	OP(0x99, STA, ABSY, 5),
+	OP(0x81, STA, INX,  6),
+	OP(0x91, STA, IXY,  6),
+
+	// STX
+	OP(0x86, STX, ZP,   3),
+	OP(0x96, STX, ZPY,  4),
+	OP(0x8E, STX, ABS,  4),
+
+	// STY
+	OP(0x84, STY, ZP,   3),
+	OP(0x94, STY, ZPX,  4),
+	OP(0x8C, STY, ABS,  4),
 
 	// ADC
-	case OPCODE_ADC_IMM:
-		ret_val.opcode = OPCODE_ADC_IMM;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.imm = bytes[program_counter + 1];
-		break;
-	case OPCODE_ADC_ZP:
-		ret_val.opcode = OPCODE_ADC_ZP;
-		ret_val.bytes = 2;
-		ret_val.cycles = 3;
-		ret_val.zp = bytes[program_counter + 1];
-		break;
-	case OPCODE_ADC_ZPX:
-		ret_val.opcode = OPCODE_ADC_ZPX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 4;
-		ret_val.zpx = bytes[program_counter + 1];
-		break;
-	case OPCODE_ADC_ABS:
-		ret_val.opcode = OPCODE_ADC_ABS;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.abs = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_ADC_ABSX:
-		ret_val.opcode = OPCODE_ADC_ABSX;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absx = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_ADC_ABSY:
-		ret_val.opcode = OPCODE_ADC_ABSY;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absy = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_ADC_INX:
-		ret_val.opcode = OPCODE_ADC_INX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 6;
-		ret_val.inx = bytes[program_counter + 1];
-		break;
-	case OPCODE_ADC_IXY:
-		ret_val.opcode = OPCODE_ADC_IXY;
-		ret_val.bytes = 2;
-		ret_val.cycles = 5;
-		ret_val.ixy = bytes[program_counter + 1];
-		break;
+	OP(0x69, ADC, IMM,  2),
+	OP(0x65, ADC, ZP,   3),
+	OP(0x75, ADC, ZPX,  4),
+	OP(0x6D, ADC, ABS,  4),
+	OP(0x7D, ADC, ABSX, 4),
+	OP(0x79, ADC, ABSY, 4),
+	OP(0x61, ADC, INX,  6),
+	OP(0x71, ADC, IXY,  5),
 
 	// SBC
-	case OPCODE_SBC_IMM:
-		ret_val.opcode = OPCODE_SBC_IMM;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.imm = bytes[program_counter + 1];
-		break;
-	case OPCODE_SBC_IMMt:
-		ret_val.opcode = OPCODE_SBC_IMMt;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.imm = bytes[program_counter + 1];
-		break;
-	case OPCODE_SBC_ZP:
-		ret_val.opcode = OPCODE_SBC_ZP;
-		ret_val.bytes = 2;
-		ret_val.cycles = 3;
-		ret_val.zp = bytes[program_counter + 1];
-		break;
-	case OPCODE_SBC_ZPX:
-		ret_val.opcode = OPCODE_SBC_ZPX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 4;
-		ret_val.zpx = bytes[program_counter + 1];
-		break;
-	case OPCODE_SBC_ABS:
-		ret_val.opcode = OPCODE_SBC_ABS;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.abs = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_SBC_ABSX:
-		ret_val.opcode = OPCODE_SBC_ABSX;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absx = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_SBC_ABSY:
-		ret_val.opcode = OPCODE_SBC_ABSY;
-		ret_val.bytes = 3;
-		ret_val.cycles = 4;
-		ret_val.absy = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_SBC_INX:
-		ret_val.opcode = OPCODE_SBC_INX;
-		ret_val.bytes = 2;
-		ret_val.cycles = 6;
-		ret_val.inx = bytes[program_counter + 1];
-		break;
-	case OPCODE_SBC_IXY:
-		ret_val.opcode = OPCODE_SBC_IXY;
-		ret_val.bytes = 2;
-		ret_val.cycles = 5;
-		ret_val.ixy = bytes[program_counter + 1];
-		break;
-		
-	case OPCODE_BRK:
-		ret_val.opcode = OPCODE_BRK;
-		ret_val.bytes = 1;
-		ret_val.cycles = 7;
-		break;
-	case OPCODE_BPL:
-		ret_val.opcode = OPCODE_BPL;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BMI:
-		ret_val.opcode = OPCODE_BMI;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BCC:
-		ret_val.opcode = OPCODE_BCC;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BCS:
-		ret_val.opcode = OPCODE_BCS;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BNE:
-		ret_val.opcode = OPCODE_BNE;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BEQ:
-		ret_val.opcode = OPCODE_BEQ;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BVC:
-		ret_val.opcode = OPCODE_BVC;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_BVS:
-		ret_val.opcode = OPCODE_BVS;
-		ret_val.bytes = 2;
-		ret_val.cycles = 2;
-		ret_val.relative = bytes[program_counter + 1];
-		break;
-	case OPCODE_JMP_ABS:
-		ret_val.opcode = OPCODE_JMP_ABS;
-		ret_val.bytes = 3;
-		ret_val.cycles = 3;
-		ret_val.abs = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	case OPCODE_JMP_IND:
-		ret_val.opcode = OPCODE_JMP_IND;
-		ret_val.bytes = 3;
-		ret_val.cycles = 5;
-		ret_val.ind = bytes[program_counter + 1] |
-					(bytes[program_counter + 2] << 8);
-		break;
-	default:
-		ret_val.opcode = bytes[program_counter];
-		ret_val.bytes = 1;
-		break;
-	}
+	OP(0xE9, SBC, IMM,  2),
+	OP(0xEB, SBC, IMM,  2),
+	OP(0xE5, SBC, ZP,   3),
+	OP(0xF5, SBC, ZPX,  4),
+	OP(0xED, SBC, ABS,  4),
+	OP(0xFD, SBC, ABSX, 4),
+	OP(0xF9, SBC, ABSY, 4),
+	OP(0xE1, SBC, INX,  6),
+	OP(0xF1, SBC, IXY,  5),
+
+	// AND
+	OP(0x29, AND, IMM,  2),
+	OP(0x25, AND, ZP,   3),
+	OP(0x35, AND, ZPX,  4),
+	OP(0x2D, AND, ABS,  4),
+	OP(0x3D, AND, ABSX, 4),
+	OP(0x39, AND, ABSY, 4),
+	OP(0x21, AND, INX,  6),
+	OP(0x31, AND, IXY,  5),
+
+	// ORA
+	OP(0x09, ORA, IMM,  2),
+	OP(0x05, ORA, ZP,   3),
+	OP(0x15, ORA, ZPX,  4),
+	OP(0x0D, ORA, ABS,  4),
+	OP(0x1D, ORA, ABSX, 4),
+	OP(0x19, ORA, ABSY, 4),
+	OP(0x01, ORA, INX,  6),
+	OP(0x11, ORA, IXY,  5),
+
+	// EOR
+	OP(0x49, EOR, IMM,  2),
+	OP(0x45, EOR, ZP,   3),
+	OP(0x55, EOR, ZPX,  4),
+	OP(0x4D, EOR, ABS,  4),
+	OP(0x5D, EOR, ABSX, 4),
+	OP(0x59, EOR, ABSY, 4),
+	OP(0x41, EOR, INX,  6),
+	OP(0x51, EOR, IXY,  5),
+
+	// CMP
+	OP(0xC9, CMP, IMM,  2),
+	OP(0xC5, CMP, ZP,   3),
+	OP(0xD5, CMP, ZPX,  4),
+	OP(0xCD, CMP, ABS,  4),
+	OP(0xDD, CMP, ABSX, 4),
+	OP(0xD9, CMP, ABSY, 4),
+	OP(0xC1, CMP, INX,  6),
+	OP(0xD1, CMP, IXY,  5),
+
+	// CPX
+	OP(0xE0, CPX, IMM,  2),
+	OP(0xE4, CPX, ZP,   3),
+	OP(0xEC, CPX, ABS,  4),
+
+	// CPY
+	OP(0xC0, CPY, IMM,  2),
+	OP(0xC4, CPY, ZP,   3),
+	OP(0xCC, CPY, ABS,  4),
+
+	// INC
+	OP(0xE6, INC, ZP,   5),
+	OP(0xF6, INC, ZPX,  6),
+	OP(0xEE, INC, ABS,  6),
+	OP(0xFE, INC, ABSX, 7),
+
+	// DEC
+	OP(0xC6, DEC, ZP,   5),
+	OP(0xD6, DEC, ZPX,  6),
+	OP(0xCE, DEC, ABS,  6),
+	OP(0xDE, DEC, ABSX, 7),
+
+	// ASL
+	OP(0x0A, ASL, ACC,  2),
+	OP(0x06, ASL, ZP,   5),
+	OP(0x16, ASL, ZPX,  6),
+	OP(0x0E, ASL, ABS,  6),
+	OP(0x1E, ASL, ABSX, 7),
+
+	// LSR
+	OP(0x4A, LSR, ACC,  2),
+	OP(0x46, LSR, ZP,   5),
+	OP(0x56, LSR, ZPX,  6),
+	OP(0x4E, LSR, ABS,  6),
+	OP(0x5E, LSR, ABSX, 7),
+
+	// ROL
+	OP(0x2A, ROL, ACC,  2),
+	OP(0x26, ROL, ZP,   5),
+	OP(0x36, ROL, ZPX,  6),
+	OP(0x2E, ROL, ABS,  6),
+	OP(0x3E, ROL, ABSX, 7),
+
+	// ROR
+	OP(0x6A, ROR, ACC,  2),
+	OP(0x66, ROR, ZP,   5),
+	OP(0x76, ROR, ZPX,  6),
+	OP(0x6E, ROR, ABS,  6),
+	OP(0x7E, ROR, ABSX, 7),
+
+	// -=-=-=-= UNDOCUMENTED
+
+	// LAX
+	OP(0xAB, LAX, IMM,  2),
+	OP(0xA7, LAX, ZP,   3),
+	OP(0xB7, LAX, ZPY,  4),
+	OP(0xAF, LAX, ABS,  4),
+	OP(0xBF, LAX, ABSY, 4),
+	OP(0xA3, LAX, INX,  6),
+	OP(0xB3, LAX, IXY,  5),
+
+	// SAX
+	OP(0x87, SAX, ZP,   3),
+	OP(0x97, SAX, ZPY,  4),
+	OP(0x8F, SAX, ABS,  4),
+	OP(0x83, SAX, INX,  6),
+
+	// DCP
+	OP(0xC7, DCP, ZP,   5),
+	OP(0xD7, DCP, ZPX,  6),
+	OP(0xCF, DCP, ABS,  6),
+	OP(0xDF, DCP, ABSX, 7),
+	OP(0xDB, DCP, ABSY, 7),
+	OP(0xC3, DCP, INX,  8),
+	OP(0xD3, DCP, IXY,  8),
+
+	// ISC
+	OP(0xE7, ISC, ZP,   5),
+	OP(0xF7, ISC, ZPX,  6),
+	OP(0xEF, ISC, ABS,  6),
+	OP(0xFF, ISC, ABSX, 7),
+	OP(0xFB, ISC, ABSY, 7),
+	OP(0xE3, ISC, INX,  8),
+	OP(0xF3, ISC, IXY,  8),
+
+	// RRA
+	OP(0x67, RRA, ZP,   5),
+	OP(0x77, RRA, ZPX,  6),
+	OP(0x6F, RRA, ABS,  6),
+	OP(0x7F, RRA, ABSX, 7),
+	OP(0x7B, RRA, ABSY, 7),
+	OP(0x63, RRA, INX,  8),
+	OP(0x73, RRA, IXY,  8),
+
+	// ARR / SBX
+	OP(0x6B, ARR, IMM,  2),
+	OP(0xCB, SBX, IMM,  2),
+};
+
+struct instruction
+{
+	uint8_t  op;
+	uint8_t  mode;
+	uint8_t  bytes;	
+	uint8_t  cycles;
+	uint16_t operand;
+};
+
+struct instruction
+decode_6510_opcode(const uint8_t *bytes, int program_counter)
+{
+	struct opcode_entry e = opcode_table[bytes[program_counter]];
+	struct instruction ret_val = { 0 };
+	ret_val.op     = e.op;
+	ret_val.mode   = e.mode;
+	ret_val.cycles = e.cycles;
+	ret_val.bytes  = mode_bytes[e.mode];
+
+	if (ret_val.bytes == 2)
+		ret_val.operand = bytes[program_counter + 1];
+	else if (ret_val.bytes == 3)
+		ret_val.operand = bytes[program_counter + 1] |
+				(bytes[program_counter + 2] << 8);
+
 	return ret_val;
 }
 
+uint16_t
+effective_address(const struct instruction *in)
+{
+	switch (in->mode) {
+	case MODE_ZP:   return in->operand & 0xFF;
+	case MODE_ZPX:  return addr_zpx(in->operand);
+	case MODE_ZPY:  return addr_zpy(in->operand);
+	case MODE_ABS:  return in->operand;
+	case MODE_ABSX: return addr_absx(in->operand);
+	case MODE_ABSY: return addr_absy(in->operand);
+	case MODE_INX:  return addr_inx(in->operand);
+	case MODE_IXY:  return addr_ixy(in->operand);
+	default:        return 0;
+	}
+}
+
+uint8_t
+read_operand(const struct instruction *in)
+{
+	if (in->mode == MODE_IMM)
+		return in->operand;
+	return read_memory(effective_address(in));
+}
+
+void
+do_branch(int condition, int8_t relative)
+{
+	if (!condition)
+		return;
+	uint16_t old_pc = pc;
+	pc += relative;
+	machine_cycle_counter++;
+	if ((old_pc & 0xFF00) != (pc & 0xFF00))
+		machine_cycle_counter++;
+}
+
+// FETCH + DECODE
 int
 run_6510_cpu(uint8_t *bytes, size_t rom_size)
 {
-	uint16_t             program_counter = 0;
-	while (program_counter < rom_size) {
-		struct instruction instrc =
-			decode_6510_opcode(bytes, program_counter);
-		switch (instrc.opcode) {
-		case OPCODE_NOP:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+	pc = 0;
+	while (pc < rom_size) {
+		struct instruction in = decode_6510_opcode(bytes, pc);
+		uint8_t  opcode_byte = bytes[pc];
+		pc += in.bytes;
+		machine_cycle_counter += in.cycles;
+
+		switch (in.op) {
+		case OP_NOP:
 			break;
-		case OPCODE_CLC:
+		case OP_CLC:
 			zero_carry();
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
 			break;
-		case OPCODE_BRK:
-			program_counter += instrc.bytes + 1;
-			push_stack((program_counter >> 8) & 0xFF);
-			push_stack(program_counter & 0xFF);
+		case OP_SEC:
+			set_carry();
+			break;
+		case OP_BRK:
+			pc += 1;
+			push_stack((pc >> 8) & 0xFF);
+			push_stack(pc & 0xFF);
 			set_brk();
 			push_stack(processor_status_register);
 			zero_brk();
 			set_interruptmask();
-			program_counter = read_memory(0xFFFE)
-                    | (read_memory(0xFFFF) << 8);
-			if (program_counter == 0) {
+			pc = read_memory(0xFFFE) | (read_memory(0xFFFF) << 8);
+			if (pc == 0) {
 				printf("BRK: vector is 0, stopping.\n");
 				return 0;
 			}
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SEC:
-			set_carry();
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_BPL:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_negative() == 0)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BMI:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_negative() == 1)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BCC:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_carry() == 0)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BCS:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_carry() == 1)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BNE:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_zero() == 0)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BEQ:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_zero() == 1)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BVC:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_overflow() == 0)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_BVS:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			if (get_overflow() == 1)
-			{
-				uint16_t old_pc = program_counter;
-				program_counter += instrc.relative;
-				machine_cycle_counter++;
-				if ((old_pc & 0xFF00) != (program_counter & 0xFF00))
-					machine_cycle_counter++;
-			}
-			break;
-		case OPCODE_JMP_ABS:
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			program_counter = instrc.abs;
-			break;
-		case OPCODE_JMP_IND:
-		{
-			uint16_t lo_addr = instrc.ind;
-			uint16_t hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0x00FF);
-			program_counter = read_memory(lo_addr) | (read_memory(hi_addr) << 8);
-			machine_cycle_counter += instrc.cycles;
-			break;
-		}
-		// LDA
-		case OPCODE_LDA_IMM:
-			accumulator = instrc.imm;
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_ZP:
-			accumulator = read_memory(instrc.zp);
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_ZPX:
-			accumulator = read_memory(addr_zpx(instrc.zpx));
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_ABS:
-			accumulator = read_memory(instrc.abs);
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_ABSX:
-			accumulator = read_memory(addr_absx(instrc.absx));
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_ABSY:
-			accumulator = read_memory(addr_absy(instrc.absy));
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_INX:
-			accumulator = read_memory(addr_inx(instrc.inx));
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_LDA_IXY:
-			accumulator = read_memory(addr_ixy(instrc.ixy));
-			update_nz(accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
 			break;
 
-		// STA
-		case OPCODE_STA_ZP:
-			write_memory(instrc.zp, accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_ZPX:
-			write_memory(addr_zpx(instrc.zpx), accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_ABS:
-			write_memory(instrc.abs, accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_ABSX:
-			write_memory(addr_absx(instrc.absx), accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_ABSY:
-			write_memory(addr_absy(instrc.absy), accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_INX:
-			write_memory(addr_inx(instrc.inx), accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_STA_IXY:
-			write_memory(addr_ixy(instrc.ixy), accumulator);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+		// BRANCH
+		case OP_BPL: do_branch(get_negative() == 0, (int8_t)in.operand); break;
+		case OP_BMI: do_branch(get_negative() == 1, (int8_t)in.operand); break;
+		case OP_BCC: do_branch(get_carry()    == 0, (int8_t)in.operand); break;
+		case OP_BCS: do_branch(get_carry()    == 1, (int8_t)in.operand); break;
+		case OP_BNE: do_branch(get_zero()     == 0, (int8_t)in.operand); break;
+		case OP_BEQ: do_branch(get_zero()     == 1, (int8_t)in.operand); break;
+		case OP_BVC: do_branch(get_overflow() == 0, (int8_t)in.operand); break;
+		case OP_BVS: do_branch(get_overflow() == 1, (int8_t)in.operand); break;
+
+		case OP_JMP:
+			if (in.mode == MODE_IND) {
+				uint16_t lo_addr = in.operand;
+				uint16_t hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0x00FF);
+				pc = read_memory(lo_addr) | (read_memory(hi_addr) << 8);
+			} else {
+				pc = in.operand;
+			}
 			break;
 
-		// ADC
-		case OPCODE_ADC_IMM:
-			do_adc(instrc.imm);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+		case OP_LDA:
+			accumulator = read_operand(&in);
+			update_nz(accumulator);
 			break;
-		case OPCODE_ADC_ZP:
-			do_adc(read_memory(instrc.zp));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+		case OP_STA:
+			write_memory(effective_address(&in), accumulator);
 			break;
-		case OPCODE_ADC_ZPX:
-			do_adc(read_memory(addr_zpx(instrc.zpx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+		case OP_ADC:
+			do_adc(read_operand(&in));
 			break;
-		case OPCODE_ADC_ABS:
-			do_adc(read_memory(instrc.abs));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_ADC_ABSX:
-			do_adc(read_memory(addr_absx(instrc.absx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_ADC_ABSY:
-			do_adc(read_memory(addr_absy(instrc.absy)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_ADC_INX:
-			do_adc(read_memory(addr_inx(instrc.inx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_ADC_IXY:
-			do_adc(read_memory(addr_ixy(instrc.ixy)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
+		case OP_SBC:
+			do_sbc(read_operand(&in));
 			break;
 
-		// SBC
-		case OPCODE_SBC_IMM:
-		case OPCODE_SBC_IMMt:
-			do_sbc(instrc.imm);
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_ZP:
-			do_sbc(read_memory(instrc.zp));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_ZPX:
-			do_sbc(read_memory(addr_zpx(instrc.zpx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_ABS:
-			do_sbc(read_memory(instrc.abs));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_ABSX:
-			do_sbc(read_memory(addr_absx(instrc.absx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_ABSY:
-			do_sbc(read_memory(addr_absy(instrc.absy)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_INX:
-			do_sbc(read_memory(addr_inx(instrc.inx)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
-		case OPCODE_SBC_IXY:
-			do_sbc(read_memory(addr_ixy(instrc.ixy)));
-			program_counter += instrc.bytes;
-			machine_cycle_counter += instrc.cycles;
-			break;
 		default:
 			fprintf(stderr,
 				"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
-				instrc.opcode);
+				opcode_byte);
 			return -1;
 		}
 	}
