@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 // TODO: -=-=-=-= NOT IMPLEMENTED YET.
-// TODO: AND (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
 // TODO: ORA (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
 // TODO: EOR (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
 // TODO: CMP (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
@@ -254,6 +253,11 @@ void do_adc(uint8_t operand) {
 		zero_overflow();
 
 	accumulator = final_result;
+	update_nz(accumulator);
+}
+
+void do_and(uint8_t operand) {
+	accumulator = accumulator & operand;
 	update_nz(accumulator);
 }
 
@@ -722,6 +726,9 @@ run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			break;
 		case OP_ADC:
 			do_adc(read_operand(&in));
+			break;
+		case OP_AND:
+			do_and(read_operand(&in));
 			break;
 		case OP_SBC:
 			do_sbc(read_operand(&in));

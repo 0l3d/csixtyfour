@@ -11,7 +11,13 @@
     jmp done
 
 is_zero:
-    lda #20 ; works
+    lda #%11111111
+	sta 6000
+	lda #%00100111
+	sta 6001
+	lda 6000
+	and 6001
+	; LAST ACCUMULATOR MUST BE : 39
 
 done:
     nop
