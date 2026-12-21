@@ -2,8 +2,6 @@
 #include <stdint.h>
 
 // TODO: -=-=-=-= NOT IMPLEMENTED YET.
-// TODO: ORA (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
-// TODO: EOR (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
 // TODO: CMP (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
 // TODO: CPX (IMM, ZP, ABS)
 // TODO: CPY (IMM, ZP, ABS)
@@ -49,23 +47,23 @@
 // TODO: ARR
 // TODO: SBX
 
-// RAM AND ROM 
+// RAM AND ROM
 #define ROM_SIZE 20480
 #define RAM_SIZE 65536
 
-// FLOPPY DISK SUPPORT 
+// FLOPPY DISK SUPPORT
 #define SECTOR_COUNT 683
 #define SECTOR_SIZE 256
 #define ERROR_INFO_SIZE 1
 
-// RAM AND ROM DECLARATION 
-uint8_t         ROM[ROM_SIZE];	// 20 KB ROM 
-uint8_t         RAM[RAM_SIZE];	// 64 KB RAM
+// RAM AND ROM DECLARATION
+uint8_t ROM[ROM_SIZE]; // 20 KB ROM
+uint8_t RAM[RAM_SIZE]; // 64 KB RAM
 // RAM AND ROM DECLARATION
 
 // CPU CLOCK
-int             machine_cycle_counter = 0;
-// CPU CLOCK 
+int machine_cycle_counter = 0;
+// CPU CLOCK
 
 // REGISTERS
 
@@ -79,11 +77,11 @@ int             machine_cycle_counter = 0;
 // Interrupt Mask       I       b2      When set, interrupt requests are ignored
 // Zero                 Z       b1      Set when an operation results in a zero
 // Carry                C       b0      Set when an unsigned addition or subtraction results in an overflow
-uint8_t 		processor_status_register = 0x24;
+uint8_t processor_status_register = 0x24;
 
 // STATUS REGISTER
 
-/* REGISTERS 
+/* REGISTERS
 The 6510 CPU, like the 6502, has the following CPU 6502-Register set:
 
 A 16-bit Program Counter (PC or IP)
@@ -96,127 +94,157 @@ PC = Program Counter
 SP = Stack Pointer
 DOC: https://www.c64-wiki.com/wiki/CPU_6510-Register_set
 DOC: https://www.c64-wiki.com/wiki/Stack
-*/ 
-uint16_t 		pc;
-uint8_t         accumulator;
-uint8_t 		xregister;
-uint8_t			yregister;
+*/
+uint16_t pc;
+uint8_t accumulator;
+uint8_t xregister;
+uint8_t yregister;
 // 0x100 - 0x1FF.
 #define ZP_END 0x100
 uint8_t sp = 0xFD;
 // REGISTERS
 
-
 // CARRY OPERATIONS
-void set_carry() {
+void set_carry()
+{
 	processor_status_register |= 1;
 }
-void zero_carry() {
+void zero_carry()
+{
 	processor_status_register &= ~1;
 }
-uint8_t get_carry() {
+uint8_t get_carry()
+{
 	return processor_status_register & 1;
 }
 // CARRY OPERATIONS
 
 // NEGATIVE OPERATIONS
-uint8_t check_negative(uint8_t number) {
+uint8_t check_negative(uint8_t number)
+{
 	return (number >> 7) & 1;
 }
-void set_negative() {
+void set_negative()
+{
 	processor_status_register |= (1 << 7);
 }
-void zero_negative() {
+void zero_negative()
+{
 	processor_status_register &= ~(1 << 7);
 }
-uint8_t get_negative() {
-    return (processor_status_register >> 7) & 1;
+uint8_t get_negative()
+{
+	return (processor_status_register >> 7) & 1;
 }
 // NEGATIVE OPERATIONS
 
-
 // ZERO OPERATIONS
-void set_zero() {
+void set_zero()
+{
 	processor_status_register |= (1 << 1);
 }
-void zero_zero() {
+void zero_zero()
+{
 	processor_status_register &= ~(1 << 1);
 }
-uint8_t get_zero() {
-    return (processor_status_register >> 1) & 1;
+uint8_t get_zero()
+{
+	return (processor_status_register >> 1) & 1;
 }
 // ZERO OPERATIONS
 
 // BRK OPERATIONS
-void set_brk() {
+void set_brk()
+{
 	processor_status_register |= (1 << 4);
 }
-void zero_brk() {
+void zero_brk()
+{
 	processor_status_register &= ~(1 << 4);
 }
-uint8_t get_brk() {
+uint8_t get_brk()
+{
 	return (processor_status_register >> 4) & 1;
 }
 // BRK OPERATIONS
 
 // DECIMAL OPERATIONS
-void set_decimal() {
+void set_decimal()
+{
 	processor_status_register |= (1 << 3);
 }
-void zero_decimal() {
+void zero_decimal()
+{
 	processor_status_register &= ~(1 << 3);
 }
-uint8_t get_decimal() {
+uint8_t get_decimal()
+{
 	return (processor_status_register >> 3) & 1;
 }
 // DECIMAL OPERATIONS
 
 // INTERRUPT MASK OPERATIONS
-void set_interruptmask() {
+void set_interruptmask()
+{
 	processor_status_register |= (1 << 2);
 }
-void zero_interruptmask() {
+void zero_interruptmask()
+{
 	processor_status_register &= ~(1 << 2);
 }
-uint8_t get_interruptmask() {
+uint8_t get_interruptmask()
+{
 	return (processor_status_register >> 2) & 1;
 }
 // INTERRUPT MASK OPERATIONS
 
 // OVERFLOW OPERATIONS
-void set_overflow() {
-    processor_status_register |= (1 << 6);
+void set_overflow()
+{
+	processor_status_register |= (1 << 6);
 }
-void zero_overflow() {
-    processor_status_register &= ~(1 << 6);
+void zero_overflow()
+{
+	processor_status_register &= ~(1 << 6);
 }
-uint8_t get_overflow() {
-    return (processor_status_register >> 6) & 1;
+uint8_t get_overflow()
+{
+	return (processor_status_register >> 6) & 1;
 }
 // OVERFLOW OPERATIONS
 
-// MEMORY OPERATIONS 
-uint8_t read_memory(uint16_t address) {
-    return RAM[address];
+// MEMORY OPERATIONS
+uint8_t read_memory(uint16_t address)
+{
+	return RAM[address];
 }
-void write_memory(uint16_t address, uint8_t value) {
-    RAM[address] = value;
+void write_memory(uint16_t address, uint8_t value)
+{
+	RAM[address] = value;
 }
 
 // Single Helper
-void update_nz(uint8_t value) {
-	if (value == 0) set_zero(); else zero_zero();
-	if (value & 0x80) set_negative(); else zero_negative();
+void update_nz(uint8_t value)
+{
+	if (value == 0)
+		set_zero();
+	else
+		zero_zero();
+	if (value & 0x80)
+		set_negative();
+	else
+		zero_negative();
 }
 
-
 // SUB MEMORY OPERATION -> STACK
-// STACK OPERATIONS 
-void push_stack(uint8_t value) {
+// STACK OPERATIONS
+void push_stack(uint8_t value)
+{
 	write_memory(ZP_END | sp, value);
 	sp--;
 }
-uint8_t pop() {
+uint8_t pop()
+{
 	sp++;
 	return read_memory(ZP_END | sp);
 }
@@ -227,25 +255,31 @@ uint8_t pop() {
 // MEMORY OPERATIONS
 
 // ADDRESS OPERATIONS
-uint16_t addr_zpx(uint8_t zp)    { return (zp + xregister) & 0xFF; }
-uint16_t addr_zpy(uint8_t zp)    { return (zp + yregister) & 0xFF; }
+uint16_t addr_zpx(uint8_t zp) { return (zp + xregister) & 0xFF; }
+uint16_t addr_zpy(uint8_t zp) { return (zp + yregister) & 0xFF; }
 uint16_t addr_absx(uint16_t abs) { return abs + xregister; }
 uint16_t addr_absy(uint16_t abs) { return abs + yregister; }
 
-uint16_t addr_inx(uint8_t zp) {
+uint16_t addr_inx(uint8_t zp)
+{
 	uint8_t p = (zp + xregister) & 0xFF;
 	return read_memory(p) | (read_memory((p + 1) & 0xFF) << 8);
 }
-uint16_t addr_ixy(uint8_t zp) {
+uint16_t addr_ixy(uint8_t zp)
+{
 	uint16_t base = read_memory(zp) | (read_memory((zp + 1) & 0xFF) << 8);
 	return base + yregister;
 }
-// SUB ADDRESS OPERATION -> Simple Helpers 
-void do_adc(uint8_t operand) {
+// SUB ADDRESS OPERATION -> Simple Helpers
+void do_adc(uint8_t operand)
+{
 	uint16_t result = (uint16_t)accumulator + operand + get_carry();
 	uint8_t final_result = result & 0xFF;
 
-	if (result > 0xFF) set_carry(); else zero_carry();
+	if (result > 0xFF)
+		set_carry();
+	else
+		zero_carry();
 
 	if ((~(accumulator ^ operand) & (accumulator ^ final_result) & 0x80) != 0)
 		set_overflow();
@@ -256,52 +290,66 @@ void do_adc(uint8_t operand) {
 	update_nz(accumulator);
 }
 
-void do_and(uint8_t operand) {
+void do_and(uint8_t operand)
+{
 	accumulator = accumulator & operand;
 	update_nz(accumulator);
 }
 
-void do_sbc(uint8_t operand) {
+void do_ora(uint8_t operand)
+{
+	accumulator = accumulator | operand;
+	update_nz(accumulator);
+}
+
+// Basically XOR.
+void do_eor(uint8_t operand)
+{
+	accumulator = accumulator ^ operand;
+	update_nz(accumulator);
+}
+
+void do_sbc(uint8_t operand)
+{
 	do_adc(~operand);
 }
 // SUB ADDRESS OPERATION -> Simple Helpers
 
 // ADDRESS OPERATIONS
 
-
 // ADDRESSING MODES
 enum AddrMode
 {
-	MODE_IMP,	// NO OP 
-	MODE_ACC,	// ACCUMULATOR ITSELF
-	MODE_IMM,	// OPERAND ITSELF
-	MODE_ZP,	// $12
-	MODE_ZPX,	// $12,X
-	MODE_ZPY,	// $12,Y
-	MODE_ABS,	// $1234
-	MODE_ABSX,	// $1234,X
-	MODE_ABSY,	// $1234,Y
-	MODE_INX,	// ($12,X)
-	MODE_IXY,	// ($12),Y
-	MODE_IND,	// ONLY JUMP
-	MODE_REL,	// relative
+	MODE_IMP,  // NO OP
+	MODE_ACC,  // ACCUMULATOR ITSELF
+	MODE_IMM,  // OPERAND ITSELF
+	MODE_ZP,   // $12
+	MODE_ZPX,  // $12,X
+	MODE_ZPY,  // $12,Y
+	MODE_ABS,  // $1234
+	MODE_ABSX, // $1234,X
+	MODE_ABSY, // $1234,Y
+	MODE_INX,  // ($12,X)
+	MODE_IXY,  // ($12),Y
+	MODE_IND,  // ONLY JUMP
+	MODE_REL,  // relative
 	MODE_COUNT
 };
 
 static const uint8_t mode_bytes[MODE_COUNT] = {
-	[MODE_IMP]  = 1,
-	[MODE_ACC]  = 1,
-	[MODE_IMM]  = 2,
-	[MODE_ZP]   = 2,
-	[MODE_ZPX]  = 2,
-	[MODE_ZPY]  = 2,
-	[MODE_ABS]  = 3,
+	[MODE_IMP] = 1,
+	[MODE_ACC] = 1,
+	[MODE_IMM] = 2,
+	[MODE_ZP] = 2,
+	[MODE_ZPX] = 2,
+	[MODE_ZPY] = 2,
+	[MODE_ABS] = 3,
 	[MODE_ABSX] = 3,
 	[MODE_ABSY] = 3,
-	[MODE_INX]  = 2,
-	[MODE_IXY]  = 2,
-	[MODE_IND]  = 3,
-	[MODE_REL]  = 2,
+	[MODE_INX] = 2,
+	[MODE_IXY] = 2,
+	[MODE_IND] = 3,
+	[MODE_REL] = 2,
 };
 
 enum Operation
@@ -309,30 +357,78 @@ enum Operation
 	OP_ILLEGAL = 0,
 
 	// IMPLIED / FLAG / TRANSFER / STACK
-	OP_NOP, OP_CLC, OP_SEC, OP_CLI, OP_SEI, OP_CLD, OP_SED, OP_CLV,
-	OP_TAX, OP_TAY, OP_TXA, OP_TYA, OP_TSX, OP_TXS,
-	OP_INX, OP_INY, OP_DEX, OP_DEY,
-	OP_PHA, OP_PLA, OP_PHP, OP_PLP,
+	OP_NOP,
+	OP_CLC,
+	OP_SEC,
+	OP_CLI,
+	OP_SEI,
+	OP_CLD,
+	OP_SED,
+	OP_CLV,
+	OP_TAX,
+	OP_TAY,
+	OP_TXA,
+	OP_TYA,
+	OP_TSX,
+	OP_TXS,
+	OP_INX,
+	OP_INY,
+	OP_DEX,
+	OP_DEY,
+	OP_PHA,
+	OP_PLA,
+	OP_PHP,
+	OP_PLP,
 
 	// CONTROL FLOW
-	OP_BRK, OP_RTI, OP_RTS, OP_JSR, OP_JMP,
-	OP_BPL, OP_BMI, OP_BCC, OP_BCS, OP_BNE, OP_BEQ, OP_BVC, OP_BVS,
+	OP_BRK,
+	OP_RTI,
+	OP_RTS,
+	OP_JSR,
+	OP_JMP,
+	OP_BPL,
+	OP_BMI,
+	OP_BCC,
+	OP_BCS,
+	OP_BNE,
+	OP_BEQ,
+	OP_BVC,
+	OP_BVS,
 
 	// LOAD / STORE
-	OP_LDA, OP_LDX, OP_LDY,
-	OP_STA, OP_STX, OP_STY,
+	OP_LDA,
+	OP_LDX,
+	OP_LDY,
+	OP_STA,
+	OP_STX,
+	OP_STY,
 
 	// ARITHMETIC / LOGIC
-	OP_ADC, OP_SBC,
-	OP_AND, OP_ORA, OP_EOR,
-	OP_CMP, OP_CPX, OP_CPY,
+	OP_ADC,
+	OP_SBC,
+	OP_AND,
+	OP_ORA,
+	OP_EOR,
+	OP_CMP,
+	OP_CPX,
+	OP_CPY,
 
 	// INC / DEC / SHIFT
-	OP_INC, OP_DEC,
-	OP_ASL, OP_LSR, OP_ROL, OP_ROR,
+	OP_INC,
+	OP_DEC,
+	OP_ASL,
+	OP_LSR,
+	OP_ROL,
+	OP_ROR,
 
 	// UNDOCUMENTED
-	OP_LAX, OP_SAX, OP_DCP, OP_ISC, OP_RRA, OP_ARR, OP_SBX,
+	OP_LAX,
+	OP_SAX,
+	OP_DCP,
+	OP_ISC,
+	OP_RRA,
+	OP_ARR,
+	OP_SBX,
 };
 
 struct opcode_entry
@@ -342,7 +438,7 @@ struct opcode_entry
 	uint8_t cycles;
 };
 
-#define OP(code, name, mode, cyc) [code] = { OP_##name, MODE_##mode, cyc }
+#define OP(code, name, mode, cyc) [code] = {OP_##name, MODE_##mode, cyc}
 
 static const struct opcode_entry opcode_table[256] = {
 	// IMPLIED
@@ -380,7 +476,7 @@ static const struct opcode_entry opcode_table[256] = {
 	OP(0x40, RTI, IMP, 6),
 	OP(0x60, RTS, IMP, 6),
 	OP(0x20, JSR, ABS, 6),
-	
+
 	// BRANCH
 	OP(0x10, BPL, REL, 2),
 	OP(0x30, BMI, REL, 2),
@@ -396,262 +492,268 @@ static const struct opcode_entry opcode_table[256] = {
 	OP(0x6C, JMP, IND, 5),
 
 	// LDA
-	OP(0xA9, LDA, IMM,  2),
-	OP(0xA5, LDA, ZP,   3),
-	OP(0xB5, LDA, ZPX,  4),
-	OP(0xAD, LDA, ABS,  4),
+	OP(0xA9, LDA, IMM, 2),
+	OP(0xA5, LDA, ZP, 3),
+	OP(0xB5, LDA, ZPX, 4),
+	OP(0xAD, LDA, ABS, 4),
 	OP(0xBD, LDA, ABSX, 4),
 	OP(0xB9, LDA, ABSY, 4),
-	OP(0xA1, LDA, INX,  6),
-	OP(0xB1, LDA, IXY,  5),
+	OP(0xA1, LDA, INX, 6),
+	OP(0xB1, LDA, IXY, 5),
 
 	// LDX
-	OP(0xA2, LDX, IMM,  2),
-	OP(0xA6, LDX, ZP,   3),
-	OP(0xB6, LDX, ZPY,  4),
-	OP(0xAE, LDX, ABS,  4),
+	OP(0xA2, LDX, IMM, 2),
+	OP(0xA6, LDX, ZP, 3),
+	OP(0xB6, LDX, ZPY, 4),
+	OP(0xAE, LDX, ABS, 4),
 	OP(0xBE, LDX, ABSY, 4),
 
 	// LDY
-	OP(0xA0, LDY, IMM,  2),
-	OP(0xA4, LDY, ZP,   3),
-	OP(0xB4, LDY, ZPX,  4),
-	OP(0xAC, LDY, ABS,  4),
+	OP(0xA0, LDY, IMM, 2),
+	OP(0xA4, LDY, ZP, 3),
+	OP(0xB4, LDY, ZPX, 4),
+	OP(0xAC, LDY, ABS, 4),
 	OP(0xBC, LDY, ABSX, 4),
 
 	// STA
-	OP(0x85, STA, ZP,   3),
-	OP(0x95, STA, ZPX,  4),
-	OP(0x8D, STA, ABS,  4),
+	OP(0x85, STA, ZP, 3),
+	OP(0x95, STA, ZPX, 4),
+	OP(0x8D, STA, ABS, 4),
 	OP(0x9D, STA, ABSX, 5),
 	OP(0x99, STA, ABSY, 5),
-	OP(0x81, STA, INX,  6),
-	OP(0x91, STA, IXY,  6),
+	OP(0x81, STA, INX, 6),
+	OP(0x91, STA, IXY, 6),
 
 	// STX
-	OP(0x86, STX, ZP,   3),
-	OP(0x96, STX, ZPY,  4),
-	OP(0x8E, STX, ABS,  4),
+	OP(0x86, STX, ZP, 3),
+	OP(0x96, STX, ZPY, 4),
+	OP(0x8E, STX, ABS, 4),
 
 	// STY
-	OP(0x84, STY, ZP,   3),
-	OP(0x94, STY, ZPX,  4),
-	OP(0x8C, STY, ABS,  4),
+	OP(0x84, STY, ZP, 3),
+	OP(0x94, STY, ZPX, 4),
+	OP(0x8C, STY, ABS, 4),
 
 	// ADC
-	OP(0x69, ADC, IMM,  2),
-	OP(0x65, ADC, ZP,   3),
-	OP(0x75, ADC, ZPX,  4),
-	OP(0x6D, ADC, ABS,  4),
+	OP(0x69, ADC, IMM, 2),
+	OP(0x65, ADC, ZP, 3),
+	OP(0x75, ADC, ZPX, 4),
+	OP(0x6D, ADC, ABS, 4),
 	OP(0x7D, ADC, ABSX, 4),
 	OP(0x79, ADC, ABSY, 4),
-	OP(0x61, ADC, INX,  6),
-	OP(0x71, ADC, IXY,  5),
+	OP(0x61, ADC, INX, 6),
+	OP(0x71, ADC, IXY, 5),
 
 	// SBC
-	OP(0xE9, SBC, IMM,  2),
-	OP(0xEB, SBC, IMM,  2),
-	OP(0xE5, SBC, ZP,   3),
-	OP(0xF5, SBC, ZPX,  4),
-	OP(0xED, SBC, ABS,  4),
+	OP(0xE9, SBC, IMM, 2),
+	OP(0xEB, SBC, IMM, 2),
+	OP(0xE5, SBC, ZP, 3),
+	OP(0xF5, SBC, ZPX, 4),
+	OP(0xED, SBC, ABS, 4),
 	OP(0xFD, SBC, ABSX, 4),
 	OP(0xF9, SBC, ABSY, 4),
-	OP(0xE1, SBC, INX,  6),
-	OP(0xF1, SBC, IXY,  5),
+	OP(0xE1, SBC, INX, 6),
+	OP(0xF1, SBC, IXY, 5),
 
 	// AND
-	OP(0x29, AND, IMM,  2),
-	OP(0x25, AND, ZP,   3),
-	OP(0x35, AND, ZPX,  4),
-	OP(0x2D, AND, ABS,  4),
+	OP(0x29, AND, IMM, 2),
+	OP(0x25, AND, ZP, 3),
+	OP(0x35, AND, ZPX, 4),
+	OP(0x2D, AND, ABS, 4),
 	OP(0x3D, AND, ABSX, 4),
 	OP(0x39, AND, ABSY, 4),
-	OP(0x21, AND, INX,  6),
-	OP(0x31, AND, IXY,  5),
+	OP(0x21, AND, INX, 6),
+	OP(0x31, AND, IXY, 5),
 
 	// ORA
-	OP(0x09, ORA, IMM,  2),
-	OP(0x05, ORA, ZP,   3),
-	OP(0x15, ORA, ZPX,  4),
-	OP(0x0D, ORA, ABS,  4),
+	OP(0x09, ORA, IMM, 2),
+	OP(0x05, ORA, ZP, 3),
+	OP(0x15, ORA, ZPX, 4),
+	OP(0x0D, ORA, ABS, 4),
 	OP(0x1D, ORA, ABSX, 4),
 	OP(0x19, ORA, ABSY, 4),
-	OP(0x01, ORA, INX,  6),
-	OP(0x11, ORA, IXY,  5),
+	OP(0x01, ORA, INX, 6),
+	OP(0x11, ORA, IXY, 5),
 
 	// EOR
-	OP(0x49, EOR, IMM,  2),
-	OP(0x45, EOR, ZP,   3),
-	OP(0x55, EOR, ZPX,  4),
-	OP(0x4D, EOR, ABS,  4),
+	OP(0x49, EOR, IMM, 2),
+	OP(0x45, EOR, ZP, 3),
+	OP(0x55, EOR, ZPX, 4),
+	OP(0x4D, EOR, ABS, 4),
 	OP(0x5D, EOR, ABSX, 4),
 	OP(0x59, EOR, ABSY, 4),
-	OP(0x41, EOR, INX,  6),
-	OP(0x51, EOR, IXY,  5),
+	OP(0x41, EOR, INX, 6),
+	OP(0x51, EOR, IXY, 5),
 
 	// CMP
-	OP(0xC9, CMP, IMM,  2),
-	OP(0xC5, CMP, ZP,   3),
-	OP(0xD5, CMP, ZPX,  4),
-	OP(0xCD, CMP, ABS,  4),
+	OP(0xC9, CMP, IMM, 2),
+	OP(0xC5, CMP, ZP, 3),
+	OP(0xD5, CMP, ZPX, 4),
+	OP(0xCD, CMP, ABS, 4),
 	OP(0xDD, CMP, ABSX, 4),
 	OP(0xD9, CMP, ABSY, 4),
-	OP(0xC1, CMP, INX,  6),
-	OP(0xD1, CMP, IXY,  5),
+	OP(0xC1, CMP, INX, 6),
+	OP(0xD1, CMP, IXY, 5),
 
 	// CPX
-	OP(0xE0, CPX, IMM,  2),
-	OP(0xE4, CPX, ZP,   3),
-	OP(0xEC, CPX, ABS,  4),
+	OP(0xE0, CPX, IMM, 2),
+	OP(0xE4, CPX, ZP, 3),
+	OP(0xEC, CPX, ABS, 4),
 
 	// CPY
-	OP(0xC0, CPY, IMM,  2),
-	OP(0xC4, CPY, ZP,   3),
-	OP(0xCC, CPY, ABS,  4),
+	OP(0xC0, CPY, IMM, 2),
+	OP(0xC4, CPY, ZP, 3),
+	OP(0xCC, CPY, ABS, 4),
 
 	// INC
-	OP(0xE6, INC, ZP,   5),
-	OP(0xF6, INC, ZPX,  6),
-	OP(0xEE, INC, ABS,  6),
+	OP(0xE6, INC, ZP, 5),
+	OP(0xF6, INC, ZPX, 6),
+	OP(0xEE, INC, ABS, 6),
 	OP(0xFE, INC, ABSX, 7),
 
 	// DEC
-	OP(0xC6, DEC, ZP,   5),
-	OP(0xD6, DEC, ZPX,  6),
-	OP(0xCE, DEC, ABS,  6),
+	OP(0xC6, DEC, ZP, 5),
+	OP(0xD6, DEC, ZPX, 6),
+	OP(0xCE, DEC, ABS, 6),
 	OP(0xDE, DEC, ABSX, 7),
 
 	// ASL
-	OP(0x0A, ASL, ACC,  2),
-	OP(0x06, ASL, ZP,   5),
-	OP(0x16, ASL, ZPX,  6),
-	OP(0x0E, ASL, ABS,  6),
+	OP(0x0A, ASL, ACC, 2),
+	OP(0x06, ASL, ZP, 5),
+	OP(0x16, ASL, ZPX, 6),
+	OP(0x0E, ASL, ABS, 6),
 	OP(0x1E, ASL, ABSX, 7),
 
 	// LSR
-	OP(0x4A, LSR, ACC,  2),
-	OP(0x46, LSR, ZP,   5),
-	OP(0x56, LSR, ZPX,  6),
-	OP(0x4E, LSR, ABS,  6),
+	OP(0x4A, LSR, ACC, 2),
+	OP(0x46, LSR, ZP, 5),
+	OP(0x56, LSR, ZPX, 6),
+	OP(0x4E, LSR, ABS, 6),
 	OP(0x5E, LSR, ABSX, 7),
 
 	// ROL
-	OP(0x2A, ROL, ACC,  2),
-	OP(0x26, ROL, ZP,   5),
-	OP(0x36, ROL, ZPX,  6),
-	OP(0x2E, ROL, ABS,  6),
+	OP(0x2A, ROL, ACC, 2),
+	OP(0x26, ROL, ZP, 5),
+	OP(0x36, ROL, ZPX, 6),
+	OP(0x2E, ROL, ABS, 6),
 	OP(0x3E, ROL, ABSX, 7),
 
 	// ROR
-	OP(0x6A, ROR, ACC,  2),
-	OP(0x66, ROR, ZP,   5),
-	OP(0x76, ROR, ZPX,  6),
-	OP(0x6E, ROR, ABS,  6),
+	OP(0x6A, ROR, ACC, 2),
+	OP(0x66, ROR, ZP, 5),
+	OP(0x76, ROR, ZPX, 6),
+	OP(0x6E, ROR, ABS, 6),
 	OP(0x7E, ROR, ABSX, 7),
 
 	// -=-=-=-= UNDOCUMENTED
 
 	// LAX
-	OP(0xAB, LAX, IMM,  2),
-	OP(0xA7, LAX, ZP,   3),
-	OP(0xB7, LAX, ZPY,  4),
-	OP(0xAF, LAX, ABS,  4),
+	OP(0xAB, LAX, IMM, 2),
+	OP(0xA7, LAX, ZP, 3),
+	OP(0xB7, LAX, ZPY, 4),
+	OP(0xAF, LAX, ABS, 4),
 	OP(0xBF, LAX, ABSY, 4),
-	OP(0xA3, LAX, INX,  6),
-	OP(0xB3, LAX, IXY,  5),
+	OP(0xA3, LAX, INX, 6),
+	OP(0xB3, LAX, IXY, 5),
 
 	// SAX
-	OP(0x87, SAX, ZP,   3),
-	OP(0x97, SAX, ZPY,  4),
-	OP(0x8F, SAX, ABS,  4),
-	OP(0x83, SAX, INX,  6),
+	OP(0x87, SAX, ZP, 3),
+	OP(0x97, SAX, ZPY, 4),
+	OP(0x8F, SAX, ABS, 4),
+	OP(0x83, SAX, INX, 6),
 
 	// DCP
-	OP(0xC7, DCP, ZP,   5),
-	OP(0xD7, DCP, ZPX,  6),
-	OP(0xCF, DCP, ABS,  6),
+	OP(0xC7, DCP, ZP, 5),
+	OP(0xD7, DCP, ZPX, 6),
+	OP(0xCF, DCP, ABS, 6),
 	OP(0xDF, DCP, ABSX, 7),
 	OP(0xDB, DCP, ABSY, 7),
-	OP(0xC3, DCP, INX,  8),
-	OP(0xD3, DCP, IXY,  8),
+	OP(0xC3, DCP, INX, 8),
+	OP(0xD3, DCP, IXY, 8),
 
 	// ISC
-	OP(0xE7, ISC, ZP,   5),
-	OP(0xF7, ISC, ZPX,  6),
-	OP(0xEF, ISC, ABS,  6),
+	OP(0xE7, ISC, ZP, 5),
+	OP(0xF7, ISC, ZPX, 6),
+	OP(0xEF, ISC, ABS, 6),
 	OP(0xFF, ISC, ABSX, 7),
 	OP(0xFB, ISC, ABSY, 7),
-	OP(0xE3, ISC, INX,  8),
-	OP(0xF3, ISC, IXY,  8),
+	OP(0xE3, ISC, INX, 8),
+	OP(0xF3, ISC, IXY, 8),
 
 	// RRA
-	OP(0x67, RRA, ZP,   5),
-	OP(0x77, RRA, ZPX,  6),
-	OP(0x6F, RRA, ABS,  6),
+	OP(0x67, RRA, ZP, 5),
+	OP(0x77, RRA, ZPX, 6),
+	OP(0x6F, RRA, ABS, 6),
 	OP(0x7F, RRA, ABSX, 7),
 	OP(0x7B, RRA, ABSY, 7),
-	OP(0x63, RRA, INX,  8),
-	OP(0x73, RRA, IXY,  8),
+	OP(0x63, RRA, INX, 8),
+	OP(0x73, RRA, IXY, 8),
 
 	// ARR / SBX
-	OP(0x6B, ARR, IMM,  2),
-	OP(0xCB, SBX, IMM,  2),
+	OP(0x6B, ARR, IMM, 2),
+	OP(0xCB, SBX, IMM, 2),
 };
 
 struct instruction
 {
-	uint8_t  op;
-	uint8_t  mode;
-	uint8_t  bytes;	
-	uint8_t  cycles;
+	uint8_t op;
+	uint8_t mode;
+	uint8_t bytes;
+	uint8_t cycles;
 	uint16_t operand;
 };
 
-struct instruction
-decode_6510_opcode(const uint8_t *bytes, int program_counter)
+struct instruction decode_6510_opcode(const uint8_t *bytes, int program_counter)
 {
 	struct opcode_entry e = opcode_table[bytes[program_counter]];
-	struct instruction ret_val = { 0 };
-	ret_val.op     = e.op;
-	ret_val.mode   = e.mode;
+	struct instruction ret_val = {0};
+	ret_val.op = e.op;
+	ret_val.mode = e.mode;
 	ret_val.cycles = e.cycles;
-	ret_val.bytes  = mode_bytes[e.mode];
+	ret_val.bytes = mode_bytes[e.mode];
 
 	if (ret_val.bytes == 2)
 		ret_val.operand = bytes[program_counter + 1];
 	else if (ret_val.bytes == 3)
 		ret_val.operand = bytes[program_counter + 1] |
-				(bytes[program_counter + 2] << 8);
+						  (bytes[program_counter + 2] << 8);
 
 	return ret_val;
 }
 
-uint16_t
-effective_address(const struct instruction *in)
+uint16_t effective_address(const struct instruction *in)
 {
-	switch (in->mode) {
-	case MODE_ZP:   return in->operand & 0xFF;
-	case MODE_ZPX:  return addr_zpx(in->operand);
-	case MODE_ZPY:  return addr_zpy(in->operand);
-	case MODE_ABS:  return in->operand;
-	case MODE_ABSX: return addr_absx(in->operand);
-	case MODE_ABSY: return addr_absy(in->operand);
-	case MODE_INX:  return addr_inx(in->operand);
-	case MODE_IXY:  return addr_ixy(in->operand);
-	default:        return 0;
+	switch (in->mode)
+	{
+	case MODE_ZP:
+		return in->operand & 0xFF;
+	case MODE_ZPX:
+		return addr_zpx(in->operand);
+	case MODE_ZPY:
+		return addr_zpy(in->operand);
+	case MODE_ABS:
+		return in->operand;
+	case MODE_ABSX:
+		return addr_absx(in->operand);
+	case MODE_ABSY:
+		return addr_absy(in->operand);
+	case MODE_INX:
+		return addr_inx(in->operand);
+	case MODE_IXY:
+		return addr_ixy(in->operand);
+	default:
+		return 0;
 	}
 }
 
-uint8_t
-read_operand(const struct instruction *in)
+uint8_t read_operand(const struct instruction *in)
 {
 	if (in->mode == MODE_IMM)
 		return in->operand;
 	return read_memory(effective_address(in));
 }
 
-void
-do_branch(int condition, int8_t relative)
+void do_branch(int condition, int8_t relative)
 {
 	if (!condition)
 		return;
@@ -663,17 +765,18 @@ do_branch(int condition, int8_t relative)
 }
 
 // FETCH + DECODE
-int
-run_6510_cpu(uint8_t *bytes, size_t rom_size)
+int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 {
 	pc = 0;
-	while (pc < rom_size) {
+	while (pc < rom_size)
+	{
 		struct instruction in = decode_6510_opcode(bytes, pc);
-		uint8_t  opcode_byte = bytes[pc];
+		uint8_t opcode_byte = bytes[pc];
 		pc += in.bytes;
 		machine_cycle_counter += in.cycles;
 
-		switch (in.op) {
+		switch (in.op)
+		{
 		case OP_NOP:
 			break;
 		case OP_CLC:
@@ -691,28 +794,48 @@ run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			zero_brk();
 			set_interruptmask();
 			pc = read_memory(0xFFFE) | (read_memory(0xFFFF) << 8);
-			if (pc == 0) {
+			if (pc == 0)
+			{
 				printf("BRK: vector is 0, stopping.\n");
 				return 0;
 			}
 			break;
 
 		// BRANCH
-		case OP_BPL: do_branch(get_negative() == 0, (int8_t)in.operand); break;
-		case OP_BMI: do_branch(get_negative() == 1, (int8_t)in.operand); break;
-		case OP_BCC: do_branch(get_carry()    == 0, (int8_t)in.operand); break;
-		case OP_BCS: do_branch(get_carry()    == 1, (int8_t)in.operand); break;
-		case OP_BNE: do_branch(get_zero()     == 0, (int8_t)in.operand); break;
-		case OP_BEQ: do_branch(get_zero()     == 1, (int8_t)in.operand); break;
-		case OP_BVC: do_branch(get_overflow() == 0, (int8_t)in.operand); break;
-		case OP_BVS: do_branch(get_overflow() == 1, (int8_t)in.operand); break;
+		case OP_BPL:
+			do_branch(get_negative() == 0, (int8_t)in.operand);
+			break;
+		case OP_BMI:
+			do_branch(get_negative() == 1, (int8_t)in.operand);
+			break;
+		case OP_BCC:
+			do_branch(get_carry() == 0, (int8_t)in.operand);
+			break;
+		case OP_BCS:
+			do_branch(get_carry() == 1, (int8_t)in.operand);
+			break;
+		case OP_BNE:
+			do_branch(get_zero() == 0, (int8_t)in.operand);
+			break;
+		case OP_BEQ:
+			do_branch(get_zero() == 1, (int8_t)in.operand);
+			break;
+		case OP_BVC:
+			do_branch(get_overflow() == 0, (int8_t)in.operand);
+			break;
+		case OP_BVS:
+			do_branch(get_overflow() == 1, (int8_t)in.operand);
+			break;
 
 		case OP_JMP:
-			if (in.mode == MODE_IND) {
+			if (in.mode == MODE_IND)
+			{
 				uint16_t lo_addr = in.operand;
 				uint16_t hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0x00FF);
 				pc = read_memory(lo_addr) | (read_memory(hi_addr) << 8);
-			} else {
+			}
+			else
+			{
 				pc = in.operand;
 			}
 			break;
@@ -730,14 +853,20 @@ run_6510_cpu(uint8_t *bytes, size_t rom_size)
 		case OP_AND:
 			do_and(read_operand(&in));
 			break;
+		case OP_ORA:
+			do_ora(read_operand(&in));
+			break;
+		case OP_EOR:
+			do_eor(read_operand(&in));
+			break;
 		case OP_SBC:
 			do_sbc(read_operand(&in));
 			break;
 
 		default:
 			fprintf(stderr,
-				"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
-				opcode_byte);
+					"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
+					opcode_byte);
 			return -1;
 		}
 	}
@@ -745,27 +874,28 @@ run_6510_cpu(uint8_t *bytes, size_t rom_size)
 }
 
 // FLOPPY DISK SUPPORT
-// SIZE OF SECTORS BY EACH ONE = 256 BYTE 
+// SIZE OF SECTORS BY EACH ONE = 256 BYTE
 struct D64_File
 {
-	char            disk_image[SECTOR_COUNT][SECTOR_SIZE];	// EACH SECTOR IS 256 BYTE 
-	char            error_info[SECTOR_COUNT];				// ERROR INFO IS 1 BYTE FOR EACH SECTOR.
+	char disk_image[SECTOR_COUNT][SECTOR_SIZE]; // EACH SECTOR IS 256 BYTE
+	char error_info[SECTOR_COUNT];				// ERROR INFO IS 1 BYTE FOR EACH SECTOR.
 };
 
-// FLOPPY DISK SUPPORT 
+// FLOPPY DISK SUPPORT
 
-int
-main(int argc, char **argv) 
+int main(int argc, char **argv)
 {
-	if (argv[1] == NULL) {
+	if (argv[1] == NULL)
+	{
 		fprintf(stderr,
-			"Please specify a binary for emulate: %s <binary format file>",
-			argv[0]);
+				"Please specify a binary for emulate: %s <binary format file>",
+				argv[0]);
 		return 1;
 	}
 	struct D64_File f;
-	FILE           *file = fopen(argv[1], "rb");
-	if (file == NULL) {
+	FILE *file = fopen(argv[1], "rb");
+	if (file == NULL)
+	{
 		perror("File open failed on csixtyfour: ");
 		return -1;
 	}
