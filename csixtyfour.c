@@ -1,17 +1,7 @@
-/* Z flag *//* Z flag */#include <stdio.h>
+/* Z flag */ /* Z flag */ #include<stdio.h>
 #include <stdint.h>
 
 // TODO: -=-=-=-= NOT IMPLEMENTED YET.
-// TODO: INC (ZP, ZPX, ABS, ABSX)
-// TODO: DEC (ZP, ZPX, ABS, ABSX)
-// TODO: INX
-// TODO: INY
-// TODO: DEX
-// TODO: DEY
-// TODO: ASL (ACC, ZP, ZPX, ABS, ABSX)
-// TODO: LSR (ACC, ZP, ZPX, ABS, ABSX)
-// TODO: ROL (ACC, ZP, ZPX, ABS, ABSX)
-// TODO: ROR (ACC, ZP, ZPX, ABS, ABSX)
 // TODO: JSR
 // TODO: RTS
 // TODO: RTI
@@ -296,9 +286,9 @@ void do_compare(uint8_t reg, uint8_t operand)
 
 void do_bit(uint8_t operand)
 {
-    ((operand >> 7) & 1) ? set_negative() : zero_negative();
-    ((operand >> 6) & 1) ? set_overflow() : zero_overflow();
-    ((accumulator & operand) == 0) ? set_zero() : zero_zero();
+	((operand >> 7) & 1) ? set_negative() : zero_negative();
+	((operand >> 6) & 1) ? set_overflow() : zero_overflow();
+	((accumulator & operand) == 0) ? set_zero() : zero_zero();
 }
 
 void do_and(uint8_t operand)
@@ -323,6 +313,62 @@ void do_eor(uint8_t operand)
 void do_sbc(uint8_t operand)
 {
 	do_adc(~operand);
+}
+
+uint8_t do_asl(uint8_t value)
+{
+	if (value & 0x80)
+		set_carry();
+	else
+		zero_carry();
+
+	value <<= 1;
+
+	update_nz(value);
+	return value;
+}
+
+uint8_t do_lsr(uint8_t value)
+{
+	if (value & 0x01)
+		set_carry();
+	else
+		zero_carry();
+
+	value >>= 1;
+
+	update_nz(value);
+	return value;
+}
+
+uint8_t do_rol(uint8_t value)
+{
+	uint8_t old_carry = get_carry();
+
+	if (value & 0x80)
+		set_carry();
+	else
+		zero_carry();
+
+	value = (value << 1) | old_carry;
+
+	update_nz(value);
+	return value;
+}
+
+uint8_t do_ror(uint8_t value)
+{
+	uint8_t old_carry = get_carry();
+
+	if (value & 0x01)
+		set_carry();
+	else
+		zero_carry();
+
+	value = (value >> 1) | (old_carry << 7);
+
+	update_nz(value);
+	return value;
 }
 // SUB ADDRESS OPERATION -> Simple Helpers
 
@@ -862,11 +908,11 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			break;
 		case OP_LDX:
 			xregister = read_operand(&in);
-			update_nz(accumulator);
+			update_nz(xregister);
 			break;
 		case OP_LDY:
 			yregister = read_operand(&in);
-			update_nz(accumulator);
+			update_nz(yregister);
 			break;
 		case OP_STA:
 			write_memory(effective_address(&in), accumulator);
@@ -903,6 +949,78 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			break;
 		case OP_BIT:
 			do_bit(read_operand(&in));
+			break;
+		case OP_INC:
+			write_memory(effective_address(&in), read_memory(effective_address(&in)) + 1);
+			update_nz(read_memory(effective_address(&in)));
+			break;
+		case OP_DEC:
+			write_memory(effective_address(&in), read_memory(effective_address(&in)) - 1);
+			update_nz(read_memory(effective_address(&in)));
+			break;
+		case OP_INX:
+			xregister++;
+			update_nz(xregister);
+			break;
+		case OP_INY:
+			yregister++;
+			update_nz(yregister);
+			break;
+		case OP_DEX:
+			xregister--;
+			update_nz(xregister);
+			break;
+		case OP_DEY:
+			yregister--;
+			update_nz(yregister);
+			break;
+		case OP_ASL:
+			if (in.mode == MODE_ACC)
+				accumulator = do_asl(accumulator);
+			else
+			{
+				write_memory(
+					effective_address(&in),
+					do_asl(
+						read_memory(
+							effective_address(&in))));
+			}
+			break;
+		case OP_LSR:
+			if (in.mode == MODE_ACC)
+				accumulator = do_lsr(accumulator);
+			else
+			{
+				write_memory(
+					effective_address(&in),
+					do_lsr(
+						read_memory(
+							effective_address(&in))));
+			}
+			break;
+		case OP_ROR:
+			if (in.mode == MODE_ACC)
+				accumulator = do_ror(accumulator);
+			else
+			{
+				write_memory(
+					effective_address(&in),
+					do_ror(
+						read_memory(
+							effective_address(&in))));
+			}
+			break;
+		case OP_ROL:
+			if (in.mode == MODE_ACC)
+				accumulator = do_rol(accumulator);
+			else
+			{
+				write_memory(
+					effective_address(&in),
+					do_rol(
+						read_memory(
+							effective_address(&in))));
+			}
 			break;
 		default:
 			fprintf(stderr,

@@ -1,7 +1,8 @@
 .segment "CODE"
 
 .proc main
-    ldx #5
+    ldx #4
+    inx
     sec
     cpx #5
 
@@ -17,12 +18,15 @@ is_zero:
 	sta 6001
 	lda 6000
 	eor 6001
-    ; LAST ACCUMULATOR MUST BE : 88
-    ora 6001 
-	; LAST ACCUMULATOR MUST BE : 127
-    lda #%10000000
-    bit 6000
-    ; LAST ACCUMULATOR MUST BE : -128
+    inc 6001 
+    lda 6001
+    inc 6001 
+    lda 6001 
+    ror
+    rol
+    lsr
+    asl
+    ; last accumulator must be : 40
 
 done:
     nop
