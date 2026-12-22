@@ -1,4 +1,4 @@
-/* Z flag */ /* Z flag */ #include<stdio.h>
+#include<stdio.h>
 #include <stdint.h>
 
 // TODO: -=-=-=-= NOT IMPLEMENTED YET.
