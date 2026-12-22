@@ -1,15 +1,7 @@
-#include <stdio.h>
+/* Z flag *//* Z flag */#include <stdio.h>
 #include <stdint.h>
 
 // TODO: -=-=-=-= NOT IMPLEMENTED YET.
-// TODO: CMP (IMM, ZP, ZPX, ABS, ABSX, ABSY, INX, IXY)
-// TODO: CPX (IMM, ZP, ABS)
-// TODO: CPY (IMM, ZP, ABS)
-// TODO: BIT (ZP, ABS)
-// TODO: LDX (IMM, ZP, ZPY, ABS, ABSY)
-// TODO: LDY (IMM, ZP, ZPX, ABS, ABSX)
-// TODO: STX (ZP, ZPY, ABS)
-// TODO: STY (ZP, ZPX, ABS)
 // TODO: INC (ZP, ZPX, ABS, ABSX)
 // TODO: DEC (ZP, ZPX, ABS, ABSX)
 // TODO: INX
@@ -290,6 +282,25 @@ void do_adc(uint8_t operand)
 	update_nz(accumulator);
 }
 
+void do_compare(uint8_t reg, uint8_t operand)
+{
+	uint16_t result = (uint16_t)reg - operand;
+
+	if (reg >= operand)
+		set_carry();
+	else
+		zero_carry();
+
+	update_nz((uint8_t)result);
+}
+
+void do_bit(uint8_t operand)
+{
+    ((operand >> 7) & 1) ? set_negative() : zero_negative();
+    ((operand >> 6) & 1) ? set_overflow() : zero_overflow();
+    ((accumulator & operand) == 0) ? set_zero() : zero_zero();
+}
+
 void do_and(uint8_t operand)
 {
 	accumulator = accumulator & operand;
@@ -394,6 +405,7 @@ enum Operation
 	OP_BEQ,
 	OP_BVC,
 	OP_BVS,
+	OP_BIT,
 
 	// LOAD / STORE
 	OP_LDA,
@@ -594,6 +606,10 @@ static const struct opcode_entry opcode_table[256] = {
 	OP(0xD9, CMP, ABSY, 4),
 	OP(0xC1, CMP, INX, 6),
 	OP(0xD1, CMP, IXY, 5),
+
+	// BIT
+	OP(0x2C, BIT, ABS, 4),
+	OP(0x24, BIT, ZP, 3),
 
 	// CPX
 	OP(0xE0, CPX, IMM, 2),
@@ -844,8 +860,22 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			accumulator = read_operand(&in);
 			update_nz(accumulator);
 			break;
+		case OP_LDX:
+			xregister = read_operand(&in);
+			update_nz(accumulator);
+			break;
+		case OP_LDY:
+			yregister = read_operand(&in);
+			update_nz(accumulator);
+			break;
 		case OP_STA:
 			write_memory(effective_address(&in), accumulator);
+			break;
+		case OP_STX:
+			write_memory(effective_address(&in), xregister);
+			break;
+		case OP_STY:
+			write_memory(effective_address(&in), yregister);
 			break;
 		case OP_ADC:
 			do_adc(read_operand(&in));
@@ -862,7 +892,18 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 		case OP_SBC:
 			do_sbc(read_operand(&in));
 			break;
-
+		case OP_CMP:
+			do_compare(accumulator, read_operand(&in));
+			break;
+		case OP_CPX:
+			do_compare(xregister, read_operand(&in));
+			break;
+		case OP_CPY:
+			do_compare(yregister, read_operand(&in));
+			break;
+		case OP_BIT:
+			do_bit(read_operand(&in));
+			break;
 		default:
 			fprintf(stderr,
 					"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
