@@ -1,15 +1,14 @@
 .segment "CODE"
 
 .proc main
-    ldx #4
+    ldx #3
     inx
     sec
     cpx #5
 
     beq is_zero
 
-    lda #10 
-    jmp done
+    jsr rett
 
 is_zero:
     lda #%01111111
@@ -27,7 +26,13 @@ is_zero:
     lsr
     asl
     ; last accumulator must be : 40
+    jmp done
+
+rett:
+    lda #10 
+    rts
 
 done:
     nop
+
 .endproc

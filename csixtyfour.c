@@ -1,33 +1,5 @@
-#include<stdio.h>
+#include <stdio.h>
 #include <stdint.h>
-
-// TODO: -=-=-=-= NOT IMPLEMENTED YET.
-// TODO: JSR
-// TODO: RTS
-// TODO: RTI
-// TODO: PHA
-// TODO: PLA
-// TODO: PHP
-// TODO: PLP
-// TODO: TAX
-// TODO: TAY
-// TODO: TXA
-// TODO: TYA
-// TODO: TSX
-// TODO: TXS
-// TODO: CLI
-// TODO: SEI
-// TODO: CLD
-// TODO: SED
-// TODO: CLV
-// TODO: -=-=-=-= UNDOCUMENTED
-// TODO: LAX
-// TODO: SAX
-// TODO: DCP
-// TODO: ISC
-// TODO: RRA
-// TODO: ARR
-// TODO: SBX
 
 // RAM AND ROM
 #define ROM_SIZE 20480
@@ -901,7 +873,20 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 				pc = in.operand;
 			}
 			break;
-
+		case OP_JSR:
+			pc -= 1;
+			push_stack(pc >> 8);
+			push_stack(pc & 0xFF);
+			pc = in.operand;
+			break;
+		case OP_RTS: 
+		{
+			uint8_t low = pop();
+			uint8_t high = pop();
+			pc = ((uint16_t)high << 8) | low;
+			pc++;
+			break;
+		}
 		case OP_LDA:
 			accumulator = read_operand(&in);
 			update_nz(accumulator);
@@ -1022,6 +1007,110 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 							effective_address(&in))));
 			}
 			break;
+		case OP_PHA: 
+			push_stack(accumulator);
+			break;
+		case OP_PLA: 
+			accumulator = pop();
+			update_nz(accumulator);
+			break;
+		case OP_PHP: 
+			push_stack(processor_status_register);
+			break;
+		case OP_PLP: 
+			processor_status_register = pop();
+			break;
+		case OP_TAX: 
+			xregister = accumulator;
+			update_nz(xregister);
+			break;
+		case OP_TAY: 
+			yregister = accumulator;
+			update_nz(yregister);
+			break;
+		case OP_TXA: 
+			accumulator = xregister;
+			update_nz(accumulator);
+			break;
+		case OP_TYA: 
+			accumulator = yregister;
+			update_nz(accumulator);
+			break;
+		case OP_TSX: 
+			xregister = sp;
+			update_nz(xregister);
+			break;
+		case OP_TXS: 
+			sp = xregister;
+			break;
+		case OP_CLI: 
+			zero_interruptmask();
+			break;
+		case OP_SEI: 
+			set_interruptmask();
+			break;
+		case OP_CLD: 
+			zero_decimal();
+			break;
+		case OP_SED: 
+			set_decimal();
+			break;
+		case OP_CLV: 
+			zero_overflow();
+			break;
+		case OP_RTI:
+		{
+			processor_status_register = (pop() & ~0x10) | 0x20;
+			uint8_t low = pop();
+			uint8_t high = pop();
+			pc = ((uint16_t)high << 8) | low;
+			break;
+		}
+		case OP_LAX:
+			accumulator = read_operand(&in);
+			xregister = accumulator;
+			update_nz(accumulator);
+			break;
+		case OP_SAX:
+			write_memory(effective_address(&in), accumulator & xregister);
+			break;
+		case OP_DCP:
+		{
+			uint16_t address = effective_address(&in);
+			uint8_t value = read_memory(address) - 1;
+			write_memory(address, value);
+			do_compare(accumulator, value);
+			break;
+		}
+		case OP_ISC:
+		{
+			uint16_t address = effective_address(&in);
+			uint8_t value = read_memory(address) + 1;
+			write_memory(address, value);
+			do_sbc(value);
+			break;
+		}
+		case OP_RRA:
+		{
+			uint16_t address = effective_address(&in);
+			uint8_t value = do_ror(read_memory(address));
+			write_memory(address, value);
+			do_adc(value);
+			break;
+		}
+		case OP_ARR:
+			accumulator = do_ror(accumulator & read_operand(&in));
+			(accumulator & 0x40) ? set_carry() : zero_carry();
+			(((accumulator >> 6) ^ (accumulator >> 5)) & 1) ? set_overflow() : zero_overflow();
+			break;
+		case OP_SBX:
+		{
+			uint8_t value = accumulator & xregister;
+			uint8_t operand = read_operand(&in);
+			do_compare(value, operand);
+			xregister = value - operand;
+			break;
+		}
 		default:
 			fprintf(stderr,
 					"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
