@@ -4,16 +4,24 @@
 // RAM AND ROM
 #define ROM_SIZE 20480
 #define RAM_SIZE 65536
+#define IO_SIZE 4096
 
 // FLOPPY DISK SUPPORT
 #define SECTOR_COUNT 683
 #define SECTOR_SIZE 256
 #define ERROR_INFO_SIZE 1
 
-// RAM AND ROM DECLARATION
+// RAM, ROM AND IO DECLARATION
 uint8_t ROM[ROM_SIZE]; // 20 KB ROM
 uint8_t RAM[RAM_SIZE]; // 64 KB RAM
-// RAM AND ROM DECLARATION
+uint8_t IO[IO_SIZE];
+// RAM, ROM AND IO DECLARATION
+
+// ROM INFO 
+#define BASIC_OFFSET 0       // $A000-$BFFF, 8 KB
+#define KERNAL_OFFSET 8192   // $E000-$FFFF, 8 KB
+#define CHARGEN_OFFSET 16384 // $D000-$DFFF, 4 KB
+// ROM INFO
 
 // CPU CLOCK
 int machine_cycle_counter = 0;
@@ -168,14 +176,62 @@ uint8_t get_overflow()
 // OVERFLOW OPERATIONS
 
 // MEMORY OPERATIONS
+// MMU 
+
+uint8_t flat_mode = 0;
+
+// MAX: 64 KB -> 65536
+uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write) 
+{
+	if (flat_mode)
+		return &RAM[addr];
+
+	uint8_t bank = (RAM[0x01] | ~RAM[0x00]) & 0x07;
+
+	uint8_t loram  = (bank >> 0) & 1;
+	uint8_t hiram  = (bank >> 1) & 1;
+	uint8_t charen = (bank >> 2) & 1;
+
+	uint8_t kernal = hiram;
+	uint8_t basic = loram && hiram;
+	uint8_t inout = (loram || hiram) && charen; 
+	uint8_t charrom = (loram || hiram) && !charen; 
+
+	// $E000 - $FFFF
+	if (kernal && addr >= 0xE000 && !is_write) 
+	{
+		return &ROM[KERNAL_OFFSET + (addr - 0xE000)];
+	}
+	
+	// $A000 - $BFFF
+	if (basic && addr >= 0xA000 && addr <= 0xBFFF && !is_write) 
+	{
+		return &ROM[BASIC_OFFSET + (addr - 0xA000)];
+	}
+
+	// $D000-$DFFF.
+	if (charrom && addr >= 0xD000 && addr <= 0xDFFF && !is_write) 
+	{
+		return &ROM[CHARGEN_OFFSET + (addr - 0xD000)];
+	}
+	if (inout && addr >= 0xD000 && addr <= 0xDFFF)
+	{
+		return &IO[addr - 0xD000];
+	}
+
+	return &RAM[addr];
+}
+
 uint8_t read_memory(uint16_t address)
 {
-	return RAM[address];
+	return *resolve_ptr(address, 0);
 }
 void write_memory(uint16_t address, uint8_t value)
 {
-	RAM[address] = value;
+	*resolve_ptr(address, 1) = value;
 }
+
+// MEMORY OPERATIONS
 
 // Single Helper
 void update_nz(uint8_t value)
@@ -225,7 +281,7 @@ uint16_t addr_ixy(uint8_t zp)
 	return base + yregister;
 }
 // SUB ADDRESS OPERATION -> Simple Helpers
-void do_adc(uint8_t operand)
+void adc_bin(uint8_t operand)
 {
 	uint16_t result = (uint16_t)accumulator + operand + get_carry();
 	uint8_t final_result = result & 0xFF;
@@ -242,6 +298,85 @@ void do_adc(uint8_t operand)
 
 	accumulator = final_result;
 	update_nz(accumulator);
+}
+
+void adc_bcd(uint8_t operand)
+{
+	uint8_t carry = get_carry();
+	uint8_t binary_result = accumulator + operand + carry;
+
+	int low = (accumulator & 0x0F) + (operand & 0x0F) + carry;
+	int high = (accumulator >> 4) + (operand >> 4);
+
+	if (low > 9)
+	{
+		low -= 10;
+		high++;
+	}
+
+	uint8_t middle = (high << 4) | (low & 0x0F);
+
+	if (middle & 0x80)
+		set_negative();
+	else
+		zero_negative();
+
+	if ((~(accumulator ^ operand) & (accumulator ^ middle) & 0x80) != 0)
+		set_overflow();
+	else
+		zero_overflow();
+
+	if (binary_result == 0)
+		set_zero();
+	else
+		zero_zero();
+
+	if (high > 9)
+	{
+		high -= 10;
+		set_carry();
+	}
+	else
+		zero_carry();
+
+	accumulator = (high << 4) | (low & 0x0F);
+}
+
+void sbc_bcd(uint8_t operand)
+{
+	int borrow = 1 - get_carry();
+
+	int low = (accumulator & 0x0F) - (operand & 0x0F) - borrow;
+	int high = (accumulator >> 4) - (operand >> 4);
+
+	if (low < 0)
+	{
+		low += 10;
+		high--;
+	}
+
+	if (high < 0)
+		high += 10;
+
+	adc_bin(~operand);
+
+	accumulator = (high << 4) | (low & 0x0F);
+}
+
+void do_adc(uint8_t operand)
+{
+	if (get_decimal())
+		adc_bcd(operand);
+	else
+		adc_bin(operand);
+}
+
+void do_sbc(uint8_t operand)
+{
+	if (get_decimal())
+		sbc_bcd(operand);
+	else
+		adc_bin(~operand);
 }
 
 void do_compare(uint8_t reg, uint8_t operand)
@@ -282,10 +417,6 @@ void do_eor(uint8_t operand)
 	update_nz(accumulator);
 }
 
-void do_sbc(uint8_t operand)
-{
-	do_adc(~operand);
-}
 
 uint8_t do_asl(uint8_t value)
 {
@@ -798,17 +929,29 @@ void do_branch(int condition, int8_t relative)
 		machine_cycle_counter++;
 }
 
+uint16_t read_word(uint16_t address)
+{
+	uint8_t low = read_memory(address);
+	uint8_t high = read_memory(address + 1);
+	return low | (high << 8);
+}
+
+uint8_t debug = 0;
+
 // FETCH + DECODE
 int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 {
-	pc = 0;
-	while (pc < rom_size)
+	pc = read_word(0xFFFC);
+	/* For functionality test: 
+	 * pc = 0x0400; 
+	 * https://github.com/Klaus2m5/6502_65C02_functional_tests
+	 */
+	for (;;)
 	{
 		struct instruction in = decode_6510_opcode(bytes, pc);
 		uint8_t opcode_byte = bytes[pc];
 		pc += in.bytes;
 		machine_cycle_counter += in.cycles;
-
 		switch (in.op)
 		{
 		case OP_NOP:
@@ -827,7 +970,7 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			push_stack(processor_status_register);
 			zero_brk();
 			set_interruptmask();
-			pc = read_memory(0xFFFE) | (read_memory(0xFFFF) << 8);
+			pc = read_word(0xFFFE);
 			if (pc == 0)
 			{
 				printf("BRK: vector is 0, stopping.\n");
@@ -1015,10 +1158,10 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			update_nz(accumulator);
 			break;
 		case OP_PHP: 
-			push_stack(processor_status_register);
+			push_stack(processor_status_register| 0x30); 
 			break;
 		case OP_PLP: 
-			processor_status_register = pop();
+			processor_status_register = (pop() & ~0x10) | 0x20; 
 			break;
 		case OP_TAX: 
 			xregister = accumulator;
@@ -1118,7 +1261,6 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			return -1;
 		}
 	}
-	return 0;
 }
 
 // FLOPPY DISK SUPPORT
@@ -1147,9 +1289,8 @@ int main(int argc, char **argv)
 		perror("File open failed on csixtyfour: ");
 		return -1;
 	}
-	size_t rom_size = fread(ROM, 1, ROM_SIZE, file);
+	size_t ram_size = fread(RAM, 1, RAM_SIZE, file);
 	fclose(file);
-	run_6510_cpu(ROM, rom_size);
-	printf("LAST Accumulator: %d\n", (int8_t)accumulator);
+	run_6510_cpu(RAM, ram_size);
 	return 0;
 }
