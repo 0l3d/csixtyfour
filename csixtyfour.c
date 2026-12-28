@@ -66,6 +66,9 @@ uint8_t yregister;
 uint8_t sp = 0xFD;
 uint8_t irq_status;
 uint8_t irq_mask;
+uint16_t timera_latch;
+uint16_t timera_counter;
+uint16_t timera_control;
 // REGISTERS
 
 // CARRY OPERATIONS
@@ -254,6 +257,11 @@ uint8_t read_io(uint16_t address)
 	{
 		case 0xD012: 
 			return (machine_cycle_counter / 63) % 312;
+		case 0xDC04:
+			return (timera_counter) & 0xFF;
+		case 0xDC05:
+			return (timera_counter >> 8) & 0xFF;
+		case 0xDC01: return 0xFF;
 		case 0xDC0D: // IRQ
 		{
 			uint8_t returnstatus = irq_status;
@@ -278,6 +286,27 @@ void write_io(uint16_t address, uint8_t value)
 	// WRITE SPECIFIC IO CONTROL
 	switch (address)
 	{
+        case 0xDC04: // Timer A Low Byte
+        {
+            timera_latch = (timera_latch & 0xFF00) | value;
+            return;
+        }
+
+        case 0xDC05: // Timer A High Byte
+        {
+            timera_latch = (timera_latch & 0x00FF) | ((uint16_t)value << 8);
+            return;
+        }
+		case 0xDC0E: 
+		{
+			timera_control = value;
+			if ((value & 0x10) != 0) 
+			{
+				timera_counter = timera_latch;
+			} 
+			timera_control &= ~0x10;
+			return;
+		}
 		case 0xDC0D: // IRQ
 		{
 			uint8_t bitseven = (value >> 7) & 1;
@@ -290,6 +319,19 @@ void write_io(uint16_t address, uint8_t value)
 			IO[actual_addr] = value;
 	}
 }
+
+void timer_tick(uint8_t cycles)
+{
+	if ((timera_control & 0x01) != 1) return;
+	if (cycles <= timera_counter) timera_counter -= cycles;
+	else 
+	{
+		irq_status |= 0x01;
+		timera_counter = timera_latch;
+		if (((timera_control >> 3) & 1) == 1)
+			timera_control &= ~0x01;
+	}
+} 
 
 uint8_t read_memory(uint16_t address)
 {
@@ -1049,6 +1091,7 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 		} 
 		struct instruction in = decode_6510_opcode(pc);
 		uint8_t opcode_byte = read_memory(pc);
+		int cycles_for_timer = machine_cycle_counter;
 		pc += in.bytes;
 		machine_cycle_counter += in.cycles;
 		switch (in.op)
@@ -1351,6 +1394,7 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			fprintf(stderr, "Illegal: 0x%02X pc=$%04X\n", opcode_byte, (uint16_t)(pc - 1));
 			return -1;
 		}
+		timer_tick(machine_cycle_counter - cycles_for_timer);
 	}
 }
 
