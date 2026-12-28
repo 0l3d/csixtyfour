@@ -64,6 +64,8 @@ uint8_t yregister;
 // 0x100 - 0x1FF.
 #define ZP_END 0x100
 uint8_t sp = 0xFD;
+uint8_t irq_status;
+uint8_t irq_mask;
 // REGISTERS
 
 // CARRY OPERATIONS
@@ -180,13 +182,18 @@ uint8_t get_overflow()
 
 uint8_t flat_mode = 0;
 
+uint8_t get_bank() 
+{
+	return (RAM[0x01] | ~RAM[0x00]) & 0x07;
+}
+
 // MAX: 64 KB -> 65536
 uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write) 
 {
 	if (flat_mode)
 		return &RAM[addr];
 
-	uint8_t bank = (RAM[0x01] | ~RAM[0x00]) & 0x07;
+	uint8_t bank = get_bank();
 
 	uint8_t loram  = (bank >> 0) & 1;
 	uint8_t hiram  = (bank >> 1) & 1;
@@ -194,7 +201,6 @@ uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write)
 
 	uint8_t kernal = hiram;
 	uint8_t basic = loram && hiram;
-	uint8_t inout = (loram || hiram) && charen; 
 	uint8_t charrom = (loram || hiram) && !charen; 
 
 	// $E000 - $FFFF
@@ -214,21 +220,100 @@ uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write)
 	{
 		return &ROM[CHARGEN_OFFSET + (addr - 0xD000)];
 	}
-	if (inout && addr >= 0xD000 && addr <= 0xDFFF)
-	{
-		return &IO[addr - 0xD000];
-	}
 
 	return &RAM[addr];
 }
 
+uint8_t resolve_io(uint16_t addr) 
+{
+	if (flat_mode)
+		return 0;
+
+	uint8_t bank = get_bank();
+
+	uint8_t loram  = (bank >> 0) & 1;
+	uint8_t hiram  = (bank >> 1) & 1;
+	uint8_t charen = (bank >> 2) & 1;
+
+	uint8_t inout = (loram || hiram) && charen; 
+
+	if (inout && addr >= 0xD000 && addr <= 0xDFFF)
+	{
+		return 1;
+	}
+
+	return 0;
+}
+
+uint8_t read_io(uint16_t address) 
+{
+	uint16_t actual_addr = address - 0xD000;
+
+	// READ SPECIFIC IO CONTROL
+	switch (address)
+	{
+		case 0xD012: 
+			return (machine_cycle_counter / 63) % 312;
+		case 0xDC0D: // IRQ
+		{
+			uint8_t returnstatus = irq_status;
+			if ((returnstatus & irq_mask) != 0) 
+			{
+				returnstatus |= 0x80;
+			}
+			irq_status = 0x00;
+			return returnstatus;
+		}
+		default:
+			break;
+	}
+
+	return IO[actual_addr];
+}
+
+void write_io(uint16_t address, uint8_t value) 
+{
+	uint16_t actual_addr = address - 0xD000;
+
+	// WRITE SPECIFIC IO CONTROL
+	switch (address)
+	{
+		case 0xDC0D: // IRQ
+		{
+			uint8_t bitseven = (value >> 7) & 1;
+			uint8_t down5bit = (value & 0b00011111);
+			if (bitseven) irq_mask |= down5bit;
+			else irq_mask &= ~down5bit;
+			return;
+		}
+		default:
+			IO[actual_addr] = value;
+	}
+}
+
 uint8_t read_memory(uint16_t address)
 {
-	return *resolve_ptr(address, 0);
+	if (resolve_io(address) == 1) 
+	{
+		return read_io(address);
+	} 
+	else 
+	{
+		uint8_t *ptr = resolve_ptr(address, 0);
+		return *ptr;
+	}
 }
+
 void write_memory(uint16_t address, uint8_t value)
 {
-	*resolve_ptr(address, 1) = value;
+	if (resolve_io(address) == 1) 
+	{
+		write_io(address, value);
+	} 
+	else 
+	{
+		*resolve_ptr(address, 1) = value;
+	}
 }
 
 // MEMORY OPERATIONS
@@ -868,22 +953,26 @@ struct instruction
 	uint16_t operand;
 };
 
-struct instruction decode_6510_opcode(const uint8_t *bytes, int program_counter)
+struct instruction decode_6510_opcode(uint16_t address)
 {
-	struct opcode_entry e = opcode_table[bytes[program_counter]];
-	struct instruction ret_val = {0};
-	ret_val.op = e.op;
-	ret_val.mode = e.mode;
-	ret_val.cycles = e.cycles;
-	ret_val.bytes = mode_bytes[e.mode];
+    struct opcode_entry e = opcode_table[read_memory(address)];
 
-	if (ret_val.bytes == 2)
-		ret_val.operand = bytes[program_counter + 1];
-	else if (ret_val.bytes == 3)
-		ret_val.operand = bytes[program_counter + 1] |
-						  (bytes[program_counter + 2] << 8);
+    struct instruction ret_val = {0};
 
-	return ret_val;
+    ret_val.op = e.op;
+    ret_val.mode = e.mode;
+    ret_val.cycles = e.cycles;
+    ret_val.bytes = mode_bytes[e.mode];
+
+    if (ret_val.bytes == 2)
+        ret_val.operand = read_memory(address + 1);
+
+    else if (ret_val.bytes == 3)
+        ret_val.operand =
+            read_memory(address + 1) |
+            (read_memory(address + 2) << 8);
+
+    return ret_val;
 }
 
 uint16_t effective_address(const struct instruction *in)
@@ -948,8 +1037,18 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 	 */
 	for (;;)
 	{
-		struct instruction in = decode_6510_opcode(bytes, pc);
-		uint8_t opcode_byte = bytes[pc];
+		if ((irq_status & irq_mask) != 0 && get_interruptmask() == 0)
+		{
+			push_stack((pc >> 8) & 0xFF);
+			push_stack(pc & 0xFF);
+			zero_brk();
+			machine_cycle_counter += 7;
+			push_stack(processor_status_register);
+			set_interruptmask();
+			pc = read_word(0xFFFE);
+		} 
+		struct instruction in = decode_6510_opcode(pc);
+		uint8_t opcode_byte = read_memory(pc);
 		pc += in.bytes;
 		machine_cycle_counter += in.cycles;
 		switch (in.op)
@@ -971,13 +1070,7 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			zero_brk();
 			set_interruptmask();
 			pc = read_word(0xFFFE);
-			if (pc == 0)
-			{
-				printf("BRK: vector is 0, stopping.\n");
-				return 0;
-			}
 			break;
-
 		// BRANCH
 		case OP_BPL:
 			do_branch(get_negative() == 0, (int8_t)in.operand);
@@ -1255,9 +1348,7 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 			break;
 		}
 		default:
-			fprintf(stderr,
-					"Illegal INSTRUCTION! Instruction hex: 0x%X\n",
-					opcode_byte);
+			fprintf(stderr, "Illegal: 0x%02X pc=$%04X\n", opcode_byte, (uint16_t)(pc - 1));
 			return -1;
 		}
 	}
@@ -1289,8 +1380,8 @@ int main(int argc, char **argv)
 		perror("File open failed on csixtyfour: ");
 		return -1;
 	}
-	size_t ram_size = fread(RAM, 1, RAM_SIZE, file);
+	size_t rom_size = fread(ROM, 1, ROM_SIZE, file);
 	fclose(file);
-	run_6510_cpu(RAM, ram_size);
+	run_6510_cpu(ROM, rom_size);
 	return 0;
 }
