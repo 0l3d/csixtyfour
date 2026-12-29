@@ -1,6 +1,10 @@
 #include <stdio.h>
 #include <stdint.h>
 
+#ifdef _WIN32
+#include <Windows.h>
+#endif
+
 // RAM AND ROM
 #define ROM_SIZE 20480
 #define RAM_SIZE 65536
@@ -17,9 +21,17 @@ uint8_t RAM[RAM_SIZE]; // 64 KB RAM
 uint8_t IO[IO_SIZE];
 // RAM, ROM AND IO DECLARATION
 
-// ROM INFO 
-#define BASIC_OFFSET 0       // $A000-$BFFF, 8 KB
-#define KERNAL_OFFSET 8192   // $E000-$FFFF, 8 KB
+// KEYBOARD AND FRAMEBUFFER
+uint32_t FRAMEBUFFER[200][320];
+
+uint8_t keyboard_matrix[8] = {
+	0xFF, 0xFF, 0xFF, 0xFF,
+	0xFF, 0xFF, 0xFF, 0xFF};
+// KEYBOARD AND FRAMEBUFFER
+
+// ROM INFO
+#define BASIC_OFFSET 0		 // $A000-$BFFF, 8 KB
+#define KERNAL_OFFSET 8192	 // $E000-$FFFF, 8 KB
 #define CHARGEN_OFFSET 16384 // $D000-$DFFF, 4 KB
 // ROM INFO
 
@@ -181,45 +193,184 @@ uint8_t get_overflow()
 // OVERFLOW OPERATIONS
 
 // MEMORY OPERATIONS
-// MMU 
+// MMU
 
 uint8_t flat_mode = 0;
 
-uint8_t get_bank() 
+uint8_t get_bank()
 {
 	return (RAM[0x01] | ~RAM[0x00]) & 0x07;
 }
 
+void render_screen()
+{
+	for (int cy = 0; cy < 25; cy++)
+	{
+		for (int cx = 0; cx < 40; cx++)
+		{
+			uint8_t character = RAM[0x0400 + cy * 40 + cx];
+
+			int char_addr = CHARGEN_OFFSET + character * 8;
+
+			for (int y = 0; y < 8; y++)
+			{
+				uint8_t row = ROM[char_addr + y];
+
+				for (int x = 0; x < 8; x++)
+				{
+					int bit = (row >> (7 - x)) & 1;
+
+					uint32_t color = bit
+										 ? 0xFFFFFFFF
+										 : 0xFF000000;
+
+					FRAMEBUFFER[cy * 8 + y][cx * 8 + x] = color;
+				}
+			}
+		}
+	}
+}
+
+void keyboard_event(WPARAM key, LPARAM lParam, uint8_t pressed)
+{
+	int row = -1;
+	int col = -1;
+	int shift = 0;
+
+	switch (key)
+	{
+	case '1': row = 7; col = 0; break;
+	case '2': row = 7; col = 3; break;
+	case '3': row = 1; col = 0; break;
+	case '4': row = 1; col = 3; break;
+	case '5': row = 2; col = 0; break;
+	case '6': row = 2; col = 3; break;
+	case '7': row = 3; col = 0; break;
+	case '8': row = 3; col = 3; break;
+	case '9': row = 4; col = 0; break;
+	case '0': row = 4; col = 3; break;
+
+	case 'A': row = 1; col = 2; break;
+	case 'B': row = 3; col = 4; break;
+	case 'C': row = 2; col = 4; break;
+	case 'D': row = 2; col = 2; break;
+	case 'E': row = 1; col = 6; break;
+	case 'F': row = 2; col = 5; break;
+	case 'G': row = 3; col = 2; break;
+	case 'H': row = 3; col = 5; break;
+	case 'I': row = 4; col = 1; break;
+	case 'J': row = 4; col = 2; break;
+	case 'K': row = 4; col = 5; break;
+	case 'L': row = 5; col = 2; break;
+	case 'M': row = 4; col = 4; break;
+	case 'N': row = 4; col = 7; break;
+	case 'O': row = 4; col = 6; break;
+	case 'P': row = 5; col = 1; break;
+	case 'Q': row = 7; col = 6; break;
+	case 'R': row = 2; col = 1; break;
+	case 'S': row = 1; col = 5; break;
+	case 'T': row = 2; col = 6; break;
+	case 'U': row = 3; col = 6; break;
+	case 'V': row = 3; col = 7; break;
+	case 'W': row = 1; col = 1; break;
+	case 'X': row = 2; col = 7; break;
+	case 'Y': row = 3; col = 1; break;
+	case 'Z': row = 1; col = 4; break;
+
+	case VK_BACK: row = 0; col = 0; break;
+	case VK_RETURN: row = 0; col = 1; break;
+	case VK_RIGHT: row = 0; col = 2; break;
+	case VK_LEFT: row = 0; col = 2; shift = 1; break;
+	case VK_DOWN: row = 0; col = 7; break;
+	case VK_UP: row = 0; col = 7; shift = 1; break;
+	case VK_F1: row = 0; col = 4; break;
+	case VK_F3: row = 0; col = 5; break;
+	case VK_F5: row = 0; col = 6; break;
+	case VK_F7: row = 0; col = 3; break;
+	case VK_F9: row = 6; col = 5; break; // =
+	case VK_F10: row = 6; col = 0; break; // pound
+	case VK_HOME: row = 6; col = 3; break;
+	case VK_SHIFT:
+		if (((lParam >> 16) & 0xFF) == 0x36)
+		{
+			row = 6; col = 4; // left shift
+		}
+		else
+		{
+			row = 1; col = 7; // right shift
+		}
+		break;
+	case VK_CONTROL: row = 7; col = 2; break;
+	case VK_TAB: row = 7; col = 5; break;    // C=
+	case VK_ESCAPE: row = 7; col = 7; break; // RUN/STOP
+	case VK_SPACE: row = 7; col = 4; break;
+
+	default:
+		switch ((lParam >> 16) & 0xFF)
+		{
+		case 0x0C: row = 5; col = 0; break; // +
+		case 0x0D: row = 5; col = 3; break; // -
+		case 0x1A: row = 5; col = 6; break; // @
+		case 0x1B: row = 6; col = 1; break; // *
+		case 0x27: row = 5; col = 5; break; // :
+		case 0x28: row = 6; col = 2; break; // ;
+		case 0x29: row = 7; col = 1; break; // left arrow
+		case 0x2B: row = 6; col = 6; break; // up arrow
+		case 0x33: row = 5; col = 7; break; // ,
+		case 0x34: row = 5; col = 4; break; // .
+		case 0x35: row = 6; col = 7; break; // /
+		case 0x56: row = 6; col = 5; break; // =
+		}
+		break;
+	}
+
+	if (row == -1)
+		return;
+
+	if (pressed)
+	{
+		keyboard_matrix[row] &= ~(1 << col);
+		if (shift)
+			keyboard_matrix[6] &= ~(1 << 4);
+	}
+	else
+	{
+		keyboard_matrix[row] |= (1 << col);
+		if (shift)
+			keyboard_matrix[6] |= (1 << 4);
+	}
+}
+
 // MAX: 64 KB -> 65536
-uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write) 
+uint8_t *resolve_ptr(uint16_t addr, uint8_t is_write)
 {
 	if (flat_mode)
 		return &RAM[addr];
 
 	uint8_t bank = get_bank();
 
-	uint8_t loram  = (bank >> 0) & 1;
-	uint8_t hiram  = (bank >> 1) & 1;
+	uint8_t loram = (bank >> 0) & 1;
+	uint8_t hiram = (bank >> 1) & 1;
 	uint8_t charen = (bank >> 2) & 1;
 
 	uint8_t kernal = hiram;
 	uint8_t basic = loram && hiram;
-	uint8_t charrom = (loram || hiram) && !charen; 
+	uint8_t charrom = (loram || hiram) && !charen;
 
 	// $E000 - $FFFF
-	if (kernal && addr >= 0xE000 && !is_write) 
+	if (kernal && addr >= 0xE000 && !is_write)
 	{
 		return &ROM[KERNAL_OFFSET + (addr - 0xE000)];
 	}
-	
+
 	// $A000 - $BFFF
-	if (basic && addr >= 0xA000 && addr <= 0xBFFF && !is_write) 
+	if (basic && addr >= 0xA000 && addr <= 0xBFFF && !is_write)
 	{
 		return &ROM[BASIC_OFFSET + (addr - 0xA000)];
 	}
 
 	// $D000-$DFFF.
-	if (charrom && addr >= 0xD000 && addr <= 0xDFFF && !is_write) 
+	if (charrom && addr >= 0xD000 && addr <= 0xDFFF && !is_write)
 	{
 		return &ROM[CHARGEN_OFFSET + (addr - 0xD000)];
 	}
@@ -227,18 +378,18 @@ uint8_t* resolve_ptr(uint16_t addr, uint8_t is_write)
 	return &RAM[addr];
 }
 
-uint8_t resolve_io(uint16_t addr) 
+uint8_t resolve_io(uint16_t addr)
 {
 	if (flat_mode)
 		return 0;
 
 	uint8_t bank = get_bank();
 
-	uint8_t loram  = (bank >> 0) & 1;
-	uint8_t hiram  = (bank >> 1) & 1;
+	uint8_t loram = (bank >> 0) & 1;
+	uint8_t hiram = (bank >> 1) & 1;
 	uint8_t charen = (bank >> 2) & 1;
 
-	uint8_t inout = (loram || hiram) && charen; 
+	uint8_t inout = (loram || hiram) && charen;
 
 	if (inout && addr >= 0xD000 && addr <= 0xDFFF)
 	{
@@ -248,98 +399,113 @@ uint8_t resolve_io(uint16_t addr)
 	return 0;
 }
 
-uint8_t read_io(uint16_t address) 
+uint8_t read_io(uint16_t address)
 {
 	uint16_t actual_addr = address - 0xD000;
 
 	// READ SPECIFIC IO CONTROL
 	switch (address)
 	{
-		case 0xD012: 
-			return (machine_cycle_counter / 63) % 312;
-		case 0xDC04:
-			return (timera_counter) & 0xFF;
-		case 0xDC05:
-			return (timera_counter >> 8) & 0xFF;
-		case 0xDC01: return 0xFF;
-		case 0xDC0D: // IRQ
+	case 0xD012:
+		return (machine_cycle_counter / 63) % 312;
+	case 0xDC04:
+		return (timera_counter) & 0xFF;
+	case 0xDC05:
+		return (timera_counter >> 8) & 0xFF;
+	case 0xDC01:
+	{
+		uint8_t result = 0xFF;
+		uint8_t selected = IO[0xC00]; // $DC00
+
+		for (int row = 0; row < 8; row++)
 		{
-			uint8_t returnstatus = irq_status;
-			if ((returnstatus & irq_mask) != 0) 
-			{
-				returnstatus |= 0x80;
-			}
-			irq_status = 0x00;
-			return returnstatus;
+			if (!(selected & (1 << row)))
+				result &= keyboard_matrix[row];
 		}
-		default:
-			break;
+		return result;
+	}
+	case 0xDC0D: // IRQ
+	{
+		uint8_t returnstatus = irq_status;
+		if ((returnstatus & irq_mask) != 0)
+		{
+			returnstatus |= 0x80;
+		}
+		irq_status = 0x00;
+		return returnstatus;
+	}
+	default:
+		break;
 	}
 
 	return IO[actual_addr];
 }
 
-void write_io(uint16_t address, uint8_t value) 
+void write_io(uint16_t address, uint8_t value)
 {
 	uint16_t actual_addr = address - 0xD000;
 
 	// WRITE SPECIFIC IO CONTROL
 	switch (address)
 	{
-        case 0xDC04: // Timer A Low Byte
-        {
-            timera_latch = (timera_latch & 0xFF00) | value;
-            return;
-        }
+	case 0xDC04: // Timer A Low Byte
+	{
+		timera_latch = (timera_latch & 0xFF00) | value;
+		return;
+	}
 
-        case 0xDC05: // Timer A High Byte
-        {
-            timera_latch = (timera_latch & 0x00FF) | ((uint16_t)value << 8);
-            return;
-        }
-		case 0xDC0E: 
+	case 0xDC05: // Timer A High Byte
+	{
+		timera_latch = (timera_latch & 0x00FF) | ((uint16_t)value << 8);
+		return;
+	}
+	case 0xDC0E:
+	{
+		timera_control = value;
+		if ((value & 0x10) != 0)
 		{
-			timera_control = value;
-			if ((value & 0x10) != 0) 
-			{
-				timera_counter = timera_latch;
-			} 
-			timera_control &= ~0x10;
-			return;
+			timera_counter = timera_latch;
 		}
-		case 0xDC0D: // IRQ
-		{
-			uint8_t bitseven = (value >> 7) & 1;
-			uint8_t down5bit = (value & 0b00011111);
-			if (bitseven) irq_mask |= down5bit;
-			else irq_mask &= ~down5bit;
-			return;
-		}
-		default:
-			IO[actual_addr] = value;
+		timera_control &= ~0x10;
+		return;
+	}
+	case 0xDC0D: // IRQ
+	{
+		uint8_t bitseven = (value >> 7) & 1;
+		uint8_t down5bit = (value & 0b00011111);
+		if (bitseven)
+			irq_mask |= down5bit;
+		else
+			irq_mask &= ~down5bit;
+		return;
+	}
+	default:
+		IO[actual_addr] = value;
 	}
 }
 
 void timer_tick(uint8_t cycles)
 {
-	if ((timera_control & 0x01) != 1) return;
-	if (cycles <= timera_counter) timera_counter -= cycles;
-	else 
+	if ((timera_control & 0x01) != 1)
+		return;
+	if (cycles <= timera_counter)
+		timera_counter -= cycles;
+	else
 	{
 		irq_status |= 0x01;
 		timera_counter = timera_latch;
 		if (((timera_control >> 3) & 1) == 1)
 			timera_control &= ~0x01;
 	}
-} 
+}
 
 uint8_t read_memory(uint16_t address)
 {
-	if (resolve_io(address) == 1) 
+	if (resolve_io(address) == 1)
 	{
 		return read_io(address);
-	} 
-	else 
+	}
+	else
 	{
 		uint8_t *ptr = resolve_ptr(address, 0);
 		return *ptr;
@@ -348,11 +514,11 @@ uint8_t read_memory(uint16_t address)
 
 void write_memory(uint16_t address, uint8_t value)
 {
-	if (resolve_io(address) == 1) 
+	if (resolve_io(address) == 1)
 	{
 		write_io(address, value);
-	} 
-	else 
+	}
+	else
 	{
 		*resolve_ptr(address, 1) = value;
 	}
@@ -543,7 +709,6 @@ void do_eor(uint8_t operand)
 	accumulator = accumulator ^ operand;
 	update_nz(accumulator);
 }
-
 
 uint8_t do_asl(uint8_t value)
 {
@@ -997,24 +1162,24 @@ struct instruction
 
 struct instruction decode_6510_opcode(uint16_t address)
 {
-    struct opcode_entry e = opcode_table[read_memory(address)];
+	struct opcode_entry e = opcode_table[read_memory(address)];
 
-    struct instruction ret_val = {0};
+	struct instruction ret_val = {0};
 
-    ret_val.op = e.op;
-    ret_val.mode = e.mode;
-    ret_val.cycles = e.cycles;
-    ret_val.bytes = mode_bytes[e.mode];
+	ret_val.op = e.op;
+	ret_val.mode = e.mode;
+	ret_val.cycles = e.cycles;
+	ret_val.bytes = mode_bytes[e.mode];
 
-    if (ret_val.bytes == 2)
-        ret_val.operand = read_memory(address + 1);
+	if (ret_val.bytes == 2)
+		ret_val.operand = read_memory(address + 1);
 
-    else if (ret_val.bytes == 3)
-        ret_val.operand =
-            read_memory(address + 1) |
-            (read_memory(address + 2) << 8);
+	else if (ret_val.bytes == 3)
+		ret_val.operand =
+			read_memory(address + 1) |
+			(read_memory(address + 2) << 8);
 
-    return ret_val;
+	return ret_val;
 }
 
 uint16_t effective_address(const struct instruction *in)
@@ -1069,332 +1234,456 @@ uint16_t read_word(uint16_t address)
 
 uint8_t debug = 0;
 
+// FOR WINDOWS
+#ifdef _WIN32
+BITMAPINFO bmi = {0};
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+
+HWND create_window()
+{
+	HINSTANCE inst = GetModuleHandle(NULL);
+	WNDCLASS wclass = {0};
+
+	wclass.lpfnWndProc = WindowProc;
+	wclass.hInstance = inst;
+	wclass.lpszClassName = "CSixtyFour - Emulator";
+	RegisterClass(&wclass);
+
+	bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+	bmi.bmiHeader.biWidth = 320;
+	bmi.bmiHeader.biHeight = -200;
+	bmi.bmiHeader.biPlanes = 1;
+	bmi.bmiHeader.biBitCount = 32;
+	bmi.bmiHeader.biCompression = BI_RGB;
+
+	HWND hwnd = CreateWindowEx(
+		0,
+		"CSixtyFour - Emulator",
+		"CSixtyFour - Emulator",
+		WS_OVERLAPPEDWINDOW,
+		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+		NULL,
+		NULL,
+		inst,
+		NULL);
+	if (hwnd == NULL)
+	{
+		return 0;
+	}
+	ShowWindow(hwnd, SW_SHOWNORMAL);
+	return hwnd;
+}
+
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	RECT rect;
+	GetClientRect(hwnd, &rect);
+
+	int width = rect.right - rect.left;
+	int height = rect.bottom - rect.top;
+	switch (uMsg)
+	{
+	case WM_DESTROY:
+		PostQuitMessage(0);
+		return 0;
+
+	case WM_SYSKEYDOWN:
+	case WM_KEYDOWN:
+		keyboard_event(wParam, lParam, 1);
+		return 0;
+
+	case WM_SYSKEYUP:
+	case WM_KEYUP:
+		keyboard_event(wParam, lParam, 0);
+		return 0;
+	case WM_PAINT:
+	{
+
+		PAINTSTRUCT ps;
+		HDC hdc = BeginPaint(hwnd, &ps);
+
+		StretchDIBits(
+			hdc,
+			0, 0, width, height,
+			0, 0, 320, 200,
+			FRAMEBUFFER,
+			&bmi,
+			DIB_RGB_COLORS,
+			SRCCOPY);
+
+		EndPaint(hwnd, &ps);
+		return 0;
+	}
+	case WM_KILLFOCUS:
+		for (int i = 0; i < 8; i++)
+			keyboard_matrix[i] = 0xFF;
+		return 0;
+	}
+	return DefWindowProc(hwnd, uMsg, wParam, lParam);
+}
+
+#endif
+
 // FETCH + DECODE
 int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 {
 	pc = read_word(0xFFFC);
-	/* For functionality test: 
-	 * pc = 0x0400; 
+	/* For functionality test:
+	 * pc = 0x0400;
 	 * https://github.com/Klaus2m5/6502_65C02_functional_tests
 	 */
-	for (;;)
+	uint16_t cycle_counter_for_window = 0;
+#ifdef _WIN32
+	HWND wnd = create_window();
+	LARGE_INTEGER freq, next, now;
+	QueryPerformanceFrequency(&freq);
+	QueryPerformanceCounter(&next);
+#endif
+	while (1)
 	{
-		if ((irq_status & irq_mask) != 0 && get_interruptmask() == 0)
+		while (cycle_counter_for_window < 19656)
 		{
-			push_stack((pc >> 8) & 0xFF);
-			push_stack(pc & 0xFF);
-			zero_brk();
-			machine_cycle_counter += 7;
-			push_stack(processor_status_register);
-			set_interruptmask();
-			pc = read_word(0xFFFE);
-		} 
-		struct instruction in = decode_6510_opcode(pc);
-		uint8_t opcode_byte = read_memory(pc);
-		int cycles_for_timer = machine_cycle_counter;
-		pc += in.bytes;
-		machine_cycle_counter += in.cycles;
-		switch (in.op)
-		{
-		case OP_NOP:
-			break;
-		case OP_CLC:
-			zero_carry();
-			break;
-		case OP_SEC:
-			set_carry();
-			break;
-		case OP_BRK:
-			pc += 1;
-			push_stack((pc >> 8) & 0xFF);
-			push_stack(pc & 0xFF);
-			set_brk();
-			push_stack(processor_status_register);
-			zero_brk();
-			set_interruptmask();
-			pc = read_word(0xFFFE);
-			break;
-		// BRANCH
-		case OP_BPL:
-			do_branch(get_negative() == 0, (int8_t)in.operand);
-			break;
-		case OP_BMI:
-			do_branch(get_negative() == 1, (int8_t)in.operand);
-			break;
-		case OP_BCC:
-			do_branch(get_carry() == 0, (int8_t)in.operand);
-			break;
-		case OP_BCS:
-			do_branch(get_carry() == 1, (int8_t)in.operand);
-			break;
-		case OP_BNE:
-			do_branch(get_zero() == 0, (int8_t)in.operand);
-			break;
-		case OP_BEQ:
-			do_branch(get_zero() == 1, (int8_t)in.operand);
-			break;
-		case OP_BVC:
-			do_branch(get_overflow() == 0, (int8_t)in.operand);
-			break;
-		case OP_BVS:
-			do_branch(get_overflow() == 1, (int8_t)in.operand);
-			break;
+			if ((irq_status & irq_mask) != 0 && get_interruptmask() == 0)
+			{
+				push_stack((pc >> 8) & 0xFF);
+				push_stack(pc & 0xFF);
+				zero_brk();
+				machine_cycle_counter += 7;
+				cycle_counter_for_window += 7;
+				push_stack(processor_status_register);
+				set_interruptmask();
+				pc = read_word(0xFFFE);
+			}
+			struct instruction in = decode_6510_opcode(pc);
+			uint8_t opcode_byte = read_memory(pc);
+			int cycles_for_timer = machine_cycle_counter;
+			pc += in.bytes;
+			machine_cycle_counter += in.cycles;
+			cycle_counter_for_window += in.cycles;
+			switch (in.op)
+			{
+			case OP_NOP:
+				break;
+			case OP_CLC:
+				zero_carry();
+				break;
+			case OP_SEC:
+				set_carry();
+				break;
+			case OP_BRK:
+				pc += 1;
+				push_stack((pc >> 8) & 0xFF);
+				push_stack(pc & 0xFF);
+				set_brk();
+				push_stack(processor_status_register);
+				zero_brk();
+				set_interruptmask();
+				pc = read_word(0xFFFE);
+				break;
+			// BRANCH
+			case OP_BPL:
+				do_branch(get_negative() == 0, (int8_t)in.operand);
+				break;
+			case OP_BMI:
+				do_branch(get_negative() == 1, (int8_t)in.operand);
+				break;
+			case OP_BCC:
+				do_branch(get_carry() == 0, (int8_t)in.operand);
+				break;
+			case OP_BCS:
+				do_branch(get_carry() == 1, (int8_t)in.operand);
+				break;
+			case OP_BNE:
+				do_branch(get_zero() == 0, (int8_t)in.operand);
+				break;
+			case OP_BEQ:
+				do_branch(get_zero() == 1, (int8_t)in.operand);
+				break;
+			case OP_BVC:
+				do_branch(get_overflow() == 0, (int8_t)in.operand);
+				break;
+			case OP_BVS:
+				do_branch(get_overflow() == 1, (int8_t)in.operand);
+				break;
 
-		case OP_JMP:
-			if (in.mode == MODE_IND)
-			{
-				uint16_t lo_addr = in.operand;
-				uint16_t hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0x00FF);
-				pc = read_memory(lo_addr) | (read_memory(hi_addr) << 8);
-			}
-			else
-			{
+			case OP_JMP:
+				if (in.mode == MODE_IND)
+				{
+					uint16_t lo_addr = in.operand;
+					uint16_t hi_addr = (lo_addr & 0xFF00) | ((lo_addr + 1) & 0x00FF);
+					pc = read_memory(lo_addr) | (read_memory(hi_addr) << 8);
+				}
+				else
+				{
+					pc = in.operand;
+				}
+				break;
+			case OP_JSR:
+				pc -= 1;
+				push_stack(pc >> 8);
+				push_stack(pc & 0xFF);
 				pc = in.operand;
-			}
-			break;
-		case OP_JSR:
-			pc -= 1;
-			push_stack(pc >> 8);
-			push_stack(pc & 0xFF);
-			pc = in.operand;
-			break;
-		case OP_RTS: 
-		{
-			uint8_t low = pop();
-			uint8_t high = pop();
-			pc = ((uint16_t)high << 8) | low;
-			pc++;
-			break;
-		}
-		case OP_LDA:
-			accumulator = read_operand(&in);
-			update_nz(accumulator);
-			break;
-		case OP_LDX:
-			xregister = read_operand(&in);
-			update_nz(xregister);
-			break;
-		case OP_LDY:
-			yregister = read_operand(&in);
-			update_nz(yregister);
-			break;
-		case OP_STA:
-			write_memory(effective_address(&in), accumulator);
-			break;
-		case OP_STX:
-			write_memory(effective_address(&in), xregister);
-			break;
-		case OP_STY:
-			write_memory(effective_address(&in), yregister);
-			break;
-		case OP_ADC:
-			do_adc(read_operand(&in));
-			break;
-		case OP_AND:
-			do_and(read_operand(&in));
-			break;
-		case OP_ORA:
-			do_ora(read_operand(&in));
-			break;
-		case OP_EOR:
-			do_eor(read_operand(&in));
-			break;
-		case OP_SBC:
-			do_sbc(read_operand(&in));
-			break;
-		case OP_CMP:
-			do_compare(accumulator, read_operand(&in));
-			break;
-		case OP_CPX:
-			do_compare(xregister, read_operand(&in));
-			break;
-		case OP_CPY:
-			do_compare(yregister, read_operand(&in));
-			break;
-		case OP_BIT:
-			do_bit(read_operand(&in));
-			break;
-		case OP_INC:
-			write_memory(effective_address(&in), read_memory(effective_address(&in)) + 1);
-			update_nz(read_memory(effective_address(&in)));
-			break;
-		case OP_DEC:
-			write_memory(effective_address(&in), read_memory(effective_address(&in)) - 1);
-			update_nz(read_memory(effective_address(&in)));
-			break;
-		case OP_INX:
-			xregister++;
-			update_nz(xregister);
-			break;
-		case OP_INY:
-			yregister++;
-			update_nz(yregister);
-			break;
-		case OP_DEX:
-			xregister--;
-			update_nz(xregister);
-			break;
-		case OP_DEY:
-			yregister--;
-			update_nz(yregister);
-			break;
-		case OP_ASL:
-			if (in.mode == MODE_ACC)
-				accumulator = do_asl(accumulator);
-			else
+				break;
+			case OP_RTS:
 			{
-				write_memory(
-					effective_address(&in),
-					do_asl(
-						read_memory(
-							effective_address(&in))));
+				uint8_t low = pop();
+				uint8_t high = pop();
+				pc = ((uint16_t)high << 8) | low;
+				pc++;
+				break;
 			}
-			break;
-		case OP_LSR:
-			if (in.mode == MODE_ACC)
-				accumulator = do_lsr(accumulator);
-			else
+			case OP_LDA:
+				accumulator = read_operand(&in);
+				update_nz(accumulator);
+				break;
+			case OP_LDX:
+				xregister = read_operand(&in);
+				update_nz(xregister);
+				break;
+			case OP_LDY:
+				yregister = read_operand(&in);
+				update_nz(yregister);
+				break;
+			case OP_STA:
+				write_memory(effective_address(&in), accumulator);
+				break;
+			case OP_STX:
+				write_memory(effective_address(&in), xregister);
+				break;
+			case OP_STY:
+				write_memory(effective_address(&in), yregister);
+				break;
+			case OP_ADC:
+				do_adc(read_operand(&in));
+				break;
+			case OP_AND:
+				do_and(read_operand(&in));
+				break;
+			case OP_ORA:
+				do_ora(read_operand(&in));
+				break;
+			case OP_EOR:
+				do_eor(read_operand(&in));
+				break;
+			case OP_SBC:
+				do_sbc(read_operand(&in));
+				break;
+			case OP_CMP:
+				do_compare(accumulator, read_operand(&in));
+				break;
+			case OP_CPX:
+				do_compare(xregister, read_operand(&in));
+				break;
+			case OP_CPY:
+				do_compare(yregister, read_operand(&in));
+				break;
+			case OP_BIT:
+				do_bit(read_operand(&in));
+				break;
+			case OP_INC:
+				write_memory(effective_address(&in), read_memory(effective_address(&in)) + 1);
+				update_nz(read_memory(effective_address(&in)));
+				break;
+			case OP_DEC:
+				write_memory(effective_address(&in), read_memory(effective_address(&in)) - 1);
+				update_nz(read_memory(effective_address(&in)));
+				break;
+			case OP_INX:
+				xregister++;
+				update_nz(xregister);
+				break;
+			case OP_INY:
+				yregister++;
+				update_nz(yregister);
+				break;
+			case OP_DEX:
+				xregister--;
+				update_nz(xregister);
+				break;
+			case OP_DEY:
+				yregister--;
+				update_nz(yregister);
+				break;
+			case OP_ASL:
+				if (in.mode == MODE_ACC)
+					accumulator = do_asl(accumulator);
+				else
+				{
+					write_memory(
+						effective_address(&in),
+						do_asl(
+							read_memory(
+								effective_address(&in))));
+				}
+				break;
+			case OP_LSR:
+				if (in.mode == MODE_ACC)
+					accumulator = do_lsr(accumulator);
+				else
+				{
+					write_memory(
+						effective_address(&in),
+						do_lsr(
+							read_memory(
+								effective_address(&in))));
+				}
+				break;
+			case OP_ROR:
+				if (in.mode == MODE_ACC)
+					accumulator = do_ror(accumulator);
+				else
+				{
+					write_memory(
+						effective_address(&in),
+						do_ror(
+							read_memory(
+								effective_address(&in))));
+				}
+				break;
+			case OP_ROL:
+				if (in.mode == MODE_ACC)
+					accumulator = do_rol(accumulator);
+				else
+				{
+					write_memory(
+						effective_address(&in),
+						do_rol(
+							read_memory(
+								effective_address(&in))));
+				}
+				break;
+			case OP_PHA:
+				push_stack(accumulator);
+				break;
+			case OP_PLA:
+				accumulator = pop();
+				update_nz(accumulator);
+				break;
+			case OP_PHP:
+				push_stack(processor_status_register | 0x30);
+				break;
+			case OP_PLP:
+				processor_status_register = (pop() & ~0x10) | 0x20;
+				break;
+			case OP_TAX:
+				xregister = accumulator;
+				update_nz(xregister);
+				break;
+			case OP_TAY:
+				yregister = accumulator;
+				update_nz(yregister);
+				break;
+			case OP_TXA:
+				accumulator = xregister;
+				update_nz(accumulator);
+				break;
+			case OP_TYA:
+				accumulator = yregister;
+				update_nz(accumulator);
+				break;
+			case OP_TSX:
+				xregister = sp;
+				update_nz(xregister);
+				break;
+			case OP_TXS:
+				sp = xregister;
+				break;
+			case OP_CLI:
+				zero_interruptmask();
+				break;
+			case OP_SEI:
+				set_interruptmask();
+				break;
+			case OP_CLD:
+				zero_decimal();
+				break;
+			case OP_SED:
+				set_decimal();
+				break;
+			case OP_CLV:
+				zero_overflow();
+				break;
+			case OP_RTI:
 			{
-				write_memory(
-					effective_address(&in),
-					do_lsr(
-						read_memory(
-							effective_address(&in))));
+				processor_status_register = (pop() & ~0x10) | 0x20;
+				uint8_t low = pop();
+				uint8_t high = pop();
+				pc = ((uint16_t)high << 8) | low;
+				break;
 			}
-			break;
-		case OP_ROR:
-			if (in.mode == MODE_ACC)
-				accumulator = do_ror(accumulator);
-			else
+			case OP_LAX:
+				accumulator = read_operand(&in);
+				xregister = accumulator;
+				update_nz(accumulator);
+				break;
+			case OP_SAX:
+				write_memory(effective_address(&in), accumulator & xregister);
+				break;
+			case OP_DCP:
 			{
-				write_memory(
-					effective_address(&in),
-					do_ror(
-						read_memory(
-							effective_address(&in))));
+				uint16_t address = effective_address(&in);
+				uint8_t value = read_memory(address) - 1;
+				write_memory(address, value);
+				do_compare(accumulator, value);
+				break;
 			}
-			break;
-		case OP_ROL:
-			if (in.mode == MODE_ACC)
-				accumulator = do_rol(accumulator);
-			else
+			case OP_ISC:
 			{
-				write_memory(
-					effective_address(&in),
-					do_rol(
-						read_memory(
-							effective_address(&in))));
+				uint16_t address = effective_address(&in);
+				uint8_t value = read_memory(address) + 1;
+				write_memory(address, value);
+				do_sbc(value);
+				break;
 			}
-			break;
-		case OP_PHA: 
-			push_stack(accumulator);
-			break;
-		case OP_PLA: 
-			accumulator = pop();
-			update_nz(accumulator);
-			break;
-		case OP_PHP: 
-			push_stack(processor_status_register| 0x30); 
-			break;
-		case OP_PLP: 
-			processor_status_register = (pop() & ~0x10) | 0x20; 
-			break;
-		case OP_TAX: 
-			xregister = accumulator;
-			update_nz(xregister);
-			break;
-		case OP_TAY: 
-			yregister = accumulator;
-			update_nz(yregister);
-			break;
-		case OP_TXA: 
-			accumulator = xregister;
-			update_nz(accumulator);
-			break;
-		case OP_TYA: 
-			accumulator = yregister;
-			update_nz(accumulator);
-			break;
-		case OP_TSX: 
-			xregister = sp;
-			update_nz(xregister);
-			break;
-		case OP_TXS: 
-			sp = xregister;
-			break;
-		case OP_CLI: 
-			zero_interruptmask();
-			break;
-		case OP_SEI: 
-			set_interruptmask();
-			break;
-		case OP_CLD: 
-			zero_decimal();
-			break;
-		case OP_SED: 
-			set_decimal();
-			break;
-		case OP_CLV: 
-			zero_overflow();
-			break;
-		case OP_RTI:
-		{
-			processor_status_register = (pop() & ~0x10) | 0x20;
-			uint8_t low = pop();
-			uint8_t high = pop();
-			pc = ((uint16_t)high << 8) | low;
-			break;
+			case OP_RRA:
+			{
+				uint16_t address = effective_address(&in);
+				uint8_t value = do_ror(read_memory(address));
+				write_memory(address, value);
+				do_adc(value);
+				break;
+			}
+			case OP_ARR:
+				accumulator = do_ror(accumulator & read_operand(&in));
+				(accumulator & 0x40) ? set_carry() : zero_carry();
+				(((accumulator >> 6) ^ (accumulator >> 5)) & 1) ? set_overflow() : zero_overflow();
+				break;
+			case OP_SBX:
+			{
+				uint8_t value = accumulator & xregister;
+				uint8_t operand = read_operand(&in);
+				do_compare(value, operand);
+				xregister = value - operand;
+				break;
+			}
+			default:
+				fprintf(stderr, "Illegal: 0x%02X pc=$%04X\n", opcode_byte, (uint16_t)(pc - 1));
+				return -1;
+			}
+			timer_tick(machine_cycle_counter - cycles_for_timer);
 		}
-		case OP_LAX:
-			accumulator = read_operand(&in);
-			xregister = accumulator;
-			update_nz(accumulator);
-			break;
-		case OP_SAX:
-			write_memory(effective_address(&in), accumulator & xregister);
-			break;
-		case OP_DCP:
-		{
-			uint16_t address = effective_address(&in);
-			uint8_t value = read_memory(address) - 1;
-			write_memory(address, value);
-			do_compare(accumulator, value);
-			break;
-		}
-		case OP_ISC:
-		{
-			uint16_t address = effective_address(&in);
-			uint8_t value = read_memory(address) + 1;
-			write_memory(address, value);
-			do_sbc(value);
-			break;
-		}
-		case OP_RRA:
-		{
-			uint16_t address = effective_address(&in);
-			uint8_t value = do_ror(read_memory(address));
-			write_memory(address, value);
-			do_adc(value);
-			break;
-		}
-		case OP_ARR:
-			accumulator = do_ror(accumulator & read_operand(&in));
-			(accumulator & 0x40) ? set_carry() : zero_carry();
-			(((accumulator >> 6) ^ (accumulator >> 5)) & 1) ? set_overflow() : zero_overflow();
-			break;
-		case OP_SBX:
-		{
-			uint8_t value = accumulator & xregister;
-			uint8_t operand = read_operand(&in);
-			do_compare(value, operand);
-			xregister = value - operand;
-			break;
-		}
-		default:
-			fprintf(stderr, "Illegal: 0x%02X pc=$%04X\n", opcode_byte, (uint16_t)(pc - 1));
-			return -1;
-		}
-		timer_tick(machine_cycle_counter - cycles_for_timer);
+		cycle_counter_for_window = 0;
+		render_screen();
+#ifdef _WIN32
+	InvalidateRect(wnd, NULL, FALSE);
+	UpdateWindow(wnd);
+
+	MSG msg;
+	while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+	{
+		if (msg.message == WM_QUIT)
+			return 0;
+		TranslateMessage(&msg);
+		DispatchMessage(&msg);
+	}
+
+	next.QuadPart += freq.QuadPart * 19656 / 985248;
+	QueryPerformanceCounter(&now);
+	if (next.QuadPart > now.QuadPart)
+		Sleep((DWORD)((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart));
+	else
+		next = now;
+#endif
 	}
 }
 

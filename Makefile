@@ -4,7 +4,11 @@ OBJECTS = $(SOURCES:.c=.o)
 TARGET  = csixtyfour
 
 CFLAGS  = -g
-LDFLAGS =
+LDFLAGS = 
+
+ifeq ($(OS),Windows_NT)
+    LDFLAGS += -lgdi32
+endif
 
 .PHONY: all clean run ctest
 
