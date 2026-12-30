@@ -15,13 +15,13 @@ For now, since the graphical interface is only implemented for Windows, I will o
 ## Screenshots
   
 **Windows:**  
-
-<img width="800" height="478" alt="image" src="https://github.com/user-attachments/assets/f693c525-2ecc-4d7c-ab31-076bcc5addf7" />  
+  
+<img width="1317" height="811" alt="image" src="https://github.com/user-attachments/assets/57f7be18-e8f5-44e0-8719-f8f4a24c2ee2" />  
   
 **Wine (Unix):** 
-  
-<img width="1487" height="852" alt="image" src="https://github.com/user-attachments/assets/d423d510-19eb-466a-b957-d1a163416cc6" />  
-  
+   
+<img width="1265" height="860" alt="image" src="https://github.com/user-attachments/assets/2f9d4485-5c36-4620-934f-948c01311f56" />  
+   
 ### Machine ROM Software  
 basic.bin, kernal.bin and characters.bin: https://www.zimmers.net/anonftp/pub/cbm/firmware/characters/  
   
