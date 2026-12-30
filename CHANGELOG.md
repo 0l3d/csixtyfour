@@ -1,4 +1,4 @@
 # Release Notes
   
-First release.  
+- Colored VIC-II.
   

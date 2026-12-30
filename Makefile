@@ -1,7 +1,7 @@
 CC      = cc
 SOURCES = csixtyfour.c
 OBJECTS = $(SOURCES:.c=.o)
-TARGET  = csixtyfour
+TARGET  = csixtyfour.exe
 
 CFLAGS  = -g
 LDFLAGS = 
