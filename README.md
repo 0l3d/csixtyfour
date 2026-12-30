@@ -40,3 +40,6 @@ https://www.c64-wiki.com/wiki/CIA
 https://c64os.com/post/howthekeyboardworks
 https://en.wikipedia.org/wiki/MOS_Technology_VIC-II
 https://github.com/bdgscotland/c64-kb/blob/main/docs/hardware/vic-ii-reference.md
+https://www.c64-wiki.com/wiki/Color_RAM
+https://www.c64-wiki.com/wiki/Page_208-211
+https://www.c64-wiki.com/wiki/VIC#VIC-II
