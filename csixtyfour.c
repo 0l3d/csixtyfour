@@ -24,6 +24,27 @@ uint8_t IO[IO_SIZE];
 // KEYBOARD AND FRAMEBUFFER
 uint32_t FRAMEBUFFER[200][320];
 
+// COLOR PALETTE
+uint32_t c64_palette[16] =
+{
+    0x00000000, // 0  Black
+    0x00FFFFFF, // 1  White
+    0x00813338, // 2  Red
+    0x0075CEC8, // 3  Cyan
+    0x008E3C97, // 4  Purple
+    0x0056AC4D, // 5  Green
+    0x002E2C9B, // 6  Blue
+    0x00EDF171, // 7  Yellow
+    0x008E5029, // 8  Orange
+    0x00553800, // 9  Brown
+    0x00C46C71, // 10 Light Red
+    0x004A4A4A, // 11 Dark Gray
+    0x007B7B7B, // 12 Gray
+    0x00A9FF9F, // 13 Light Green
+    0x00706DEB, // 14 Light Blue
+    0x00B2B2B2  // 15 Light Gray
+};
+
 uint8_t keyboard_matrix[8] = {
 	0xFF, 0xFF, 0xFF, 0xFF,
 	0xFF, 0xFF, 0xFF, 0xFF};
@@ -202,13 +223,17 @@ uint8_t get_bank()
 	return (RAM[0x01] | ~RAM[0x00]) & 0x07;
 }
 
+
 void render_screen()
 {
+	uint8_t background = IO[0x021] & 0x0F;
 	for (int cy = 0; cy < 25; cy++)
 	{
 		for (int cx = 0; cx < 40; cx++)
 		{
 			uint8_t character = RAM[0x0400 + cy * 40 + cx];
+			uint8_t foreground =
+                IO[0x800 + cy * 40 + cx] & 0x0F;
 
 			int char_addr = CHARGEN_OFFSET + character * 8;
 
@@ -221,8 +246,8 @@ void render_screen()
 					int bit = (row >> (7 - x)) & 1;
 
 					uint32_t color = bit
-										 ? 0xFFFFFFFF
-										 : 0xFF000000;
+    					? c64_palette[foreground]
+    					: c64_palette[background];
 
 					FRAMEBUFFER[cy * 8 + y][cx * 8 + x] = color;
 				}

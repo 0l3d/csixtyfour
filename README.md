@@ -1,6 +1,6 @@
 # csixtyfour
 
-A C64 emulator featuring a basic but complete 6510 CPU emulation, basic monochrome VIC-II emulation, I/O, ROM, and memory emulation, capable of running BASIC.   
+A C64 emulator featuring a basic but complete 6510 CPU emulation, basic colored VIC-II emulation (40x25 Text Mode), I/O, ROM, and memory emulation, capable of running BASIC.   
   
 ## Supported Platforms
   
