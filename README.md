@@ -16,7 +16,7 @@ For now, since the graphical interface is only implemented for Windows, I will o
   
 **Windows:**  
   
-<img width="1318" height="831" alt="image" src="https://github.com/user-attachments/assets/270ce577-418b-4a80-a5a2-5867d6d331b8" />  
+<img width="1327" height="811" alt="image" src="https://github.com/user-attachments/assets/bd6d3025-3449-44d0-8ef4-9ca64e853291" />    
   
 **Wine (Unix):** 
    
