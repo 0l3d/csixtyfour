@@ -2032,7 +2032,7 @@ int main(int argc, char **argv)
 	if (argv[1] == NULL)
 	{
 		fprintf(stderr,
-				"Please specify a binary for emulate: %s <binary format file>",
+				"Usage: %s <rom> [optional: .prg, then type RUN]",
 				argv[0]);
 		return 1;
 	}

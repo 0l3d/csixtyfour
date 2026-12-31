@@ -1,4 +1,4 @@
 # Release Notes
   
-- CTRL + V Paste support.
+- PRG Load
   
