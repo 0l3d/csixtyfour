@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
+#include <ctype.h>
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -26,23 +28,23 @@ uint32_t FRAMEBUFFER[200][320];
 
 // COLOR PALETTE
 uint32_t c64_palette[16] =
-{
-    0x00000000, // 0  Black
-    0x00FFFFFF, // 1  White
-    0x00813338, // 2  Red
-    0x0075CEC8, // 3  Cyan
-    0x008E3C97, // 4  Purple
-    0x0056AC4D, // 5  Green
-    0x002E2C9B, // 6  Blue
-    0x00EDF171, // 7  Yellow
-    0x008E5029, // 8  Orange
-    0x00553800, // 9  Brown
-    0x00C46C71, // 10 Light Red
-    0x004A4A4A, // 11 Dark Gray
-    0x007B7B7B, // 12 Gray
-    0x00A9FF9F, // 13 Light Green
-    0x00706DEB, // 14 Light Blue
-    0x00B2B2B2  // 15 Light Gray
+	{
+		0x00000000, // 0  Black
+		0x00FFFFFF, // 1  White
+		0x00813338, // 2  Red
+		0x0075CEC8, // 3  Cyan
+		0x008E3C97, // 4  Purple
+		0x0056AC4D, // 5  Green
+		0x002E2C9B, // 6  Blue
+		0x00EDF171, // 7  Yellow
+		0x008E5029, // 8  Orange
+		0x00553800, // 9  Brown
+		0x00C46C71, // 10 Light Red
+		0x004A4A4A, // 11 Dark Gray
+		0x007B7B7B, // 12 Gray
+		0x00A9FF9F, // 13 Light Green
+		0x00706DEB, // 14 Light Blue
+		0x00B2B2B2	// 15 Light Gray
 };
 
 uint8_t keyboard_matrix[8] = {
@@ -223,7 +225,6 @@ uint8_t get_bank()
 	return (RAM[0x01] | ~RAM[0x00]) & 0x07;
 }
 
-
 void render_screen()
 {
 	uint8_t background = IO[0x021] & 0x0F;
@@ -233,7 +234,7 @@ void render_screen()
 		{
 			uint8_t character = RAM[0x0400 + cy * 40 + cx];
 			uint8_t foreground =
-                IO[0x800 + cy * 40 + cx] & 0x0F;
+				IO[0x800 + cy * 40 + cx] & 0x0F;
 
 			int char_addr = CHARGEN_OFFSET + character * 8;
 
@@ -246,8 +247,8 @@ void render_screen()
 					int bit = (row >> (7 - x)) & 1;
 
 					uint32_t color = bit
-    					? c64_palette[foreground]
-    					: c64_palette[background];
+										 ? c64_palette[foreground]
+										 : c64_palette[background];
 
 					FRAMEBUFFER[cy * 8 + y][cx * 8 + x] = color;
 				}
@@ -264,87 +265,286 @@ void keyboard_event(WPARAM key, LPARAM lParam, uint8_t pressed)
 
 	switch (key)
 	{
-	case '1': row = 7; col = 0; break;
-	case '2': row = 7; col = 3; break;
-	case '3': row = 1; col = 0; break;
-	case '4': row = 1; col = 3; break;
-	case '5': row = 2; col = 0; break;
-	case '6': row = 2; col = 3; break;
-	case '7': row = 3; col = 0; break;
-	case '8': row = 3; col = 3; break;
-	case '9': row = 4; col = 0; break;
-	case '0': row = 4; col = 3; break;
+	case '1':
+		row = 7;
+		col = 0;
+		break;
+	case '2':
+		row = 7;
+		col = 3;
+		break;
+	case '3':
+		row = 1;
+		col = 0;
+		break;
+	case '4':
+		row = 1;
+		col = 3;
+		break;
+	case '5':
+		row = 2;
+		col = 0;
+		break;
+	case '6':
+		row = 2;
+		col = 3;
+		break;
+	case '7':
+		row = 3;
+		col = 0;
+		break;
+	case '8':
+		row = 3;
+		col = 3;
+		break;
+	case '9':
+		row = 4;
+		col = 0;
+		break;
+	case '0':
+		row = 4;
+		col = 3;
+		break;
 
-	case 'A': row = 1; col = 2; break;
-	case 'B': row = 3; col = 4; break;
-	case 'C': row = 2; col = 4; break;
-	case 'D': row = 2; col = 2; break;
-	case 'E': row = 1; col = 6; break;
-	case 'F': row = 2; col = 5; break;
-	case 'G': row = 3; col = 2; break;
-	case 'H': row = 3; col = 5; break;
-	case 'I': row = 4; col = 1; break;
-	case 'J': row = 4; col = 2; break;
-	case 'K': row = 4; col = 5; break;
-	case 'L': row = 5; col = 2; break;
-	case 'M': row = 4; col = 4; break;
-	case 'N': row = 4; col = 7; break;
-	case 'O': row = 4; col = 6; break;
-	case 'P': row = 5; col = 1; break;
-	case 'Q': row = 7; col = 6; break;
-	case 'R': row = 2; col = 1; break;
-	case 'S': row = 1; col = 5; break;
-	case 'T': row = 2; col = 6; break;
-	case 'U': row = 3; col = 6; break;
-	case 'V': row = 3; col = 7; break;
-	case 'W': row = 1; col = 1; break;
-	case 'X': row = 2; col = 7; break;
-	case 'Y': row = 3; col = 1; break;
-	case 'Z': row = 1; col = 4; break;
+	case 'A':
+		row = 1;
+		col = 2;
+		break;
+	case 'B':
+		row = 3;
+		col = 4;
+		break;
+	case 'C':
+		row = 2;
+		col = 4;
+		break;
+	case 'D':
+		row = 2;
+		col = 2;
+		break;
+	case 'E':
+		row = 1;
+		col = 6;
+		break;
+	case 'F':
+		row = 2;
+		col = 5;
+		break;
+	case 'G':
+		row = 3;
+		col = 2;
+		break;
+	case 'H':
+		row = 3;
+		col = 5;
+		break;
+	case 'I':
+		row = 4;
+		col = 1;
+		break;
+	case 'J':
+		row = 4;
+		col = 2;
+		break;
+	case 'K':
+		row = 4;
+		col = 5;
+		break;
+	case 'L':
+		row = 5;
+		col = 2;
+		break;
+	case 'M':
+		row = 4;
+		col = 4;
+		break;
+	case 'N':
+		row = 4;
+		col = 7;
+		break;
+	case 'O':
+		row = 4;
+		col = 6;
+		break;
+	case 'P':
+		row = 5;
+		col = 1;
+		break;
+	case 'Q':
+		row = 7;
+		col = 6;
+		break;
+	case 'R':
+		row = 2;
+		col = 1;
+		break;
+	case 'S':
+		row = 1;
+		col = 5;
+		break;
+	case 'T':
+		row = 2;
+		col = 6;
+		break;
+	case 'U':
+		row = 3;
+		col = 6;
+		break;
+	case 'V':
+		row = 3;
+		col = 7;
+		break;
+	case 'W':
+		row = 1;
+		col = 1;
+		break;
+	case 'X':
+		row = 2;
+		col = 7;
+		break;
+	case 'Y':
+		row = 3;
+		col = 1;
+		break;
+	case 'Z':
+		row = 1;
+		col = 4;
+		break;
 
-	case VK_BACK: row = 0; col = 0; break;
-	case VK_RETURN: row = 0; col = 1; break;
-	case VK_RIGHT: row = 0; col = 2; break;
-	case VK_LEFT: row = 0; col = 2; shift = 1; break;
-	case VK_DOWN: row = 0; col = 7; break;
-	case VK_UP: row = 0; col = 7; shift = 1; break;
-	case VK_F1: row = 0; col = 4; break;
-	case VK_F3: row = 0; col = 5; break;
-	case VK_F5: row = 0; col = 6; break;
-	case VK_F7: row = 0; col = 3; break;
-	case VK_F9: row = 6; col = 5; break; // =
-	case VK_F10: row = 6; col = 0; break; // pound
-	case VK_HOME: row = 6; col = 3; break;
+	case VK_BACK:
+		row = 0;
+		col = 0;
+		break;
+	case VK_RETURN:
+		row = 0;
+		col = 1;
+		break;
+	case VK_RIGHT:
+		row = 0;
+		col = 2;
+		break;
+	case VK_LEFT:
+		row = 0;
+		col = 2;
+		shift = 1;
+		break;
+	case VK_DOWN:
+		row = 0;
+		col = 7;
+		break;
+	case VK_UP:
+		row = 0;
+		col = 7;
+		shift = 1;
+		break;
+	case VK_F1:
+		row = 0;
+		col = 4;
+		break;
+	case VK_F3:
+		row = 0;
+		col = 5;
+		break;
+	case VK_F5:
+		row = 0;
+		col = 6;
+		break;
+	case VK_F7:
+		row = 0;
+		col = 3;
+		break;
+	case VK_F9:
+		row = 6;
+		col = 5;
+		break; // =
+	case VK_F10:
+		row = 6;
+		col = 0;
+		break; // pound
+	case VK_HOME:
+		row = 6;
+		col = 3;
+		break;
 	case VK_SHIFT:
 		if (((lParam >> 16) & 0xFF) == 0x36)
 		{
-			row = 6; col = 4; // left shift
+			row = 6;
+			col = 4; // left shift
 		}
 		else
 		{
-			row = 1; col = 7; // right shift
+			row = 1;
+			col = 7; // right shift
 		}
 		break;
-	case VK_CONTROL: row = 7; col = 2; break;
-	case VK_TAB: row = 7; col = 5; break;    // C=
-	case VK_ESCAPE: row = 7; col = 7; break; // RUN/STOP
-	case VK_SPACE: row = 7; col = 4; break;
+	case VK_CONTROL:
+		row = 7;
+		col = 2;
+		break;
+	case VK_TAB:
+		row = 7;
+		col = 5;
+		break; // C=
+	case VK_ESCAPE:
+		row = 7;
+		col = 7;
+		break; // RUN/STOP
+	case VK_SPACE:
+		row = 7;
+		col = 4;
+		break;
 
 	default:
 		switch ((lParam >> 16) & 0xFF)
 		{
-		case 0x0C: row = 5; col = 0; break; // +
-		case 0x0D: row = 5; col = 3; break; // -
-		case 0x1A: row = 5; col = 6; break; // @
-		case 0x1B: row = 6; col = 1; break; // *
-		case 0x27: row = 5; col = 5; break; // :
-		case 0x28: row = 6; col = 2; break; // ;
-		case 0x29: row = 7; col = 1; break; // left arrow
-		case 0x2B: row = 6; col = 6; break; // up arrow
-		case 0x33: row = 5; col = 7; break; // ,
-		case 0x34: row = 5; col = 4; break; // .
-		case 0x35: row = 6; col = 7; break; // /
-		case 0x56: row = 6; col = 5; break; // =
+		case 0x0C:
+			row = 5;
+			col = 0;
+			break; // +
+		case 0x0D:
+			row = 5;
+			col = 3;
+			break; // -
+		case 0x1A:
+			row = 5;
+			col = 6;
+			break; // @
+		case 0x1B:
+			row = 6;
+			col = 1;
+			break; // *
+		case 0x27:
+			row = 5;
+			col = 5;
+			break; // :
+		case 0x28:
+			row = 6;
+			col = 2;
+			break; // ;
+		case 0x29:
+			row = 7;
+			col = 1;
+			break; // left arrow
+		case 0x2B:
+			row = 6;
+			col = 6;
+			break; // up arrow
+		case 0x33:
+			row = 5;
+			col = 7;
+			break; // ,
+		case 0x34:
+			row = 5;
+			col = 4;
+			break; // .
+		case 0x35:
+			row = 6;
+			col = 7;
+			break; // /
+		case 0x56:
+			row = 6;
+			col = 5;
+			break; // =
 		}
 		break;
 	}
@@ -1262,6 +1462,11 @@ uint8_t debug = 0;
 // FOR WINDOWS
 #ifdef _WIN32
 BITMAPINFO bmi = {0};
+uint8_t pasting_something = 0;
+uint16_t progress_for_pasting = 0;
+uint8_t paste_key_pressed = 0;
+#define PASTE_BUFFER 4096
+char paste_buffer[PASTE_BUFFER];
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 HWND create_window()
@@ -1314,6 +1519,45 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	case WM_SYSKEYDOWN:
 	case WM_KEYDOWN:
+		if (wParam == 'V' && (GetKeyState(VK_CONTROL) & 0x8000))
+		{
+			if (OpenClipboard(NULL))
+			{
+				HANDLE hData = GetClipboardData(CF_TEXT);
+
+				if (hData)
+				{
+					char *pszText = (char *)GlobalLock(hData);
+
+					if (pszText)
+					{
+						size_t len = strlen(pszText);
+
+						if (len >= PASTE_BUFFER)
+						{
+							MessageBoxA(
+								NULL,
+								"The clipboard text is too long. Please paste it in chunks of up to 4095 characters.",
+								"CSixtyFour - Paste Too Large",
+								MB_OK | MB_ICONWARNING);
+						}
+						else
+						{
+							memcpy(paste_buffer, pszText, len + 1);
+							progress_for_pasting = 0;
+							paste_key_pressed = 0;
+							pasting_something = 1;
+						}
+
+						GlobalUnlock(hData);
+					}
+				}
+
+				CloseClipboard();
+			}
+
+			return 0;
+		}
 		keyboard_event(wParam, lParam, 1);
 		return 0;
 
@@ -1690,24 +1934,52 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 		cycle_counter_for_window = 0;
 		render_screen();
 #ifdef _WIN32
-	InvalidateRect(wnd, NULL, FALSE);
-	UpdateWindow(wnd);
+		InvalidateRect(wnd, NULL, FALSE);
+		UpdateWindow(wnd);
 
-	MSG msg;
-	while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
-	{
-		if (msg.message == WM_QUIT)
-			return 0;
-		TranslateMessage(&msg);
-		DispatchMessage(&msg);
-	}
+		if (pasting_something && !(GetKeyState(VK_CONTROL) & 0x8000))
+		{
+			char ch = paste_buffer[progress_for_pasting];
 
-	next.QuadPart += freq.QuadPart * 19656 / 985248;
-	QueryPerformanceCounter(&now);
-	if (next.QuadPart > now.QuadPart)
-		Sleep((DWORD)((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart));
-	else
-		next = now;
+			if (ch == '\0')
+				pasting_something = 0;
+			else
+			{
+				const char *punct = "+-@*:;^,./=";
+				const uint8_t scan[] = {0x0C, 0x0D, 0x1A, 0x1B, 0x27, 0x28, 0x2B, 0x33, 0x34, 0x35, 0x56};
+				const char *p = strchr(punct, ch);
+				WPARAM key = 0;
+				LPARAM lp = 0;
+
+				if (p)
+					lp = (LPARAM)scan[p - punct] << 16;
+				else if (ch == '\n')
+					key = VK_RETURN;
+				else if (isalnum((unsigned char)ch) || ch == ' ')
+					key = toupper((unsigned char)ch);
+
+				paste_key_pressed = !paste_key_pressed;
+				keyboard_event(key, lp, paste_key_pressed);
+				if (!paste_key_pressed)
+					progress_for_pasting++;
+			}
+		}
+
+		MSG msg;
+		while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+		{
+			if (msg.message == WM_QUIT)
+				return 0;
+			TranslateMessage(&msg);
+			DispatchMessage(&msg);
+		}
+
+		next.QuadPart += freq.QuadPart * 19656 / 985248;
+		QueryPerformanceCounter(&now);
+		if (next.QuadPart > now.QuadPart)
+			Sleep((DWORD)((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart));
+		else
+			next = now;
 #endif
 	}
 }
