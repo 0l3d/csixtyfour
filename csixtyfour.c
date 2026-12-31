@@ -1407,6 +1407,33 @@ struct instruction decode_6510_opcode(uint16_t address)
 	return ret_val;
 }
 
+// LOAD PRG
+const char *prg_path = NULL;
+
+void load_prg(const char *path)
+{
+	FILE *f = fopen(path, "rb");
+	if (!f)
+	{
+		perror("PRG open failed");
+		return;
+	}
+
+	int lo = fgetc(f), hi = fgetc(f);
+	if (lo != EOF && hi != EOF)
+	{
+		uint16_t addr = lo | (hi << 8);
+		uint16_t end = addr + fread(&RAM[addr], 1, RAM_SIZE - addr, f);
+
+		if (addr == 0x0801) // BASIC program: set end of program
+		{
+			RAM[0x2D] = end & 0xFF;
+			RAM[0x2E] = end >> 8;
+		}
+	}
+	fclose(f);
+}
+
 uint16_t effective_address(const struct instruction *in)
 {
 	switch (in->mode)
@@ -1933,6 +1960,12 @@ int run_6510_cpu(uint8_t *bytes, size_t rom_size)
 		}
 		cycle_counter_for_window = 0;
 		render_screen();
+		static int frames = 0;
+		if (prg_path && ++frames == 150)
+		{
+			load_prg(prg_path);
+			prg_path = NULL;
+		}
 #ifdef _WIN32
 		InvalidateRect(wnd, NULL, FALSE);
 		UpdateWindow(wnd);
@@ -2003,6 +2036,7 @@ int main(int argc, char **argv)
 				argv[0]);
 		return 1;
 	}
+	prg_path = argv[2];
 	struct D64_File f;
 	FILE *file = fopen(argv[1], "rb");
 	if (file == NULL)
