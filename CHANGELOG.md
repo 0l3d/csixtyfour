@@ -1,4 +1,4 @@
 # Release Notes
   
-- Colored VIC-II.
+- CTRL + V Paste support.
   
