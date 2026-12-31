@@ -17,6 +17,28 @@ For now, since the graphical interface is only implemented for Windows, I will o
 **Windows:**  
   
 <img width="1327" height="811" alt="image" src="https://github.com/user-attachments/assets/bd6d3025-3449-44d0-8ef4-9ca64e853291" />    
+
+Paste code with `CTRL + V `:  
+   
+```basic
+NEW
+10 SYS 58692
+20 POKE 53281,0
+30 FOR X=0 TO 39
+40 POKE 1024+X,160:POKE 55296+X,7
+50 POKE 1984+X,160:POKE 56256+X,7
+60 NEXT
+70 FOR Y=1 TO 23
+80 POKE 1024+40*Y,160:POKE 55296+40*Y,5
+90 POKE 1063+40*Y,160:POKE 55335+40*Y,5
+100 X=Y+7
+110 POKE 1024+40*Y+X,160:POKE 55296+40*Y+X,2
+120 POKE 1062+40*Y-X,160:POKE 55334+40*Y-X,2
+130 NEXT
+140 GOTO 140
+RUN
+```  
+  
   
 **Wine (Unix):** 
    
